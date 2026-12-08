@@ -144,24 +144,13 @@ products, from data pipelines and models to the app people actually click on.
 
 <div align="center">
 
-<img height="170" src="https://github-readme-stats.vercel.app/api?username=Vignex-tech&show_icons=true&theme=tokyonight&hide_border=true&count_private=true&include_all_commits=true" alt="GitHub stats"/>
-<img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Vignex-tech&layout=compact&theme=tokyonight&hide_border=true&langs_count=8" alt="Top languages"/>
+<img src="https://streak-stats.demolab.com?user=Vignex-tech&theme=tokyonight&hide_border=true&ring=7F5AF0&fire=FF6F61&currStreakLabel=7F5AF0" alt="GitHub streak"/>
 
-<img src="https://streak-stats.demolab.com?user=Vignex-tech&theme=tokyonight&hide_border=true" alt="GitHub streak"/>
+<br/><br/>
 
-<img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=Vignex-tech&theme=tokyo-night&hide_border=true&area=true" alt="Contribution graph"/>
+<img width="100%" src="https://ghchart.rshah.org/7F5AF0/Vignex-tech" alt="Contribution chart"/>
 
 </div>
-
----
-
-## 🐍 Contribution Snake
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Vignex-tech/Vignex-tech/output/snake-dark.svg"/>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Vignex-tech/Vignex-tech/output/snake.svg"/>
-  <img alt="contribution snake" src="https://raw.githubusercontent.com/Vignex-tech/Vignex-tech/output/snake.svg"/>
-</picture>
 
 ---
 
