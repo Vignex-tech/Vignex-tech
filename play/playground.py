@@ -380,9 +380,9 @@ def redraw(state, total, weeks, today):
     idle = next((i for i, d in enumerate(reversed(days)) if d), 99)
     state["pet"]["xp"] = max(state["pet"]["xp"], total + 2 * state["pet"]["meals"])
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, phone in (("city", False), ("city-phone", True)):
+    for name, phone in (("streak", False), ("streak-phone", True)):
         (OUT / f"{name}.svg").write_text(streak_card(days, total, state["pet"], idle, weeks, today, phone))
-    (OUT / "boss.svg").write_text(draw_boss(state))
+    (OUT / "boss-card.svg").write_text(draw_boss(state))
 
 
 def update():
