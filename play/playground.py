@@ -163,8 +163,8 @@ def streaks(days):
 
 
 def art(name, x, y, w, h, extra=""):
-    """One painted layer from play/art, stored inside the SVG so GitHub can show it."""
-    data = base64.b64encode((ROOT / "play" / "art" / f"{name}.webp").read_bytes()).decode()
+    """One painted layer from docs/play/art (the play page uses the same files), stored inside the SVG so GitHub can show it."""
+    data = base64.b64encode((ROOT / "docs/play/art" / f"{name}.webp").read_bytes()).decode()
     return f'<image {extra} x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/webp;base64,{data}"/>'
 
 
@@ -181,7 +181,15 @@ def patch_scene(level, mood):
                  if mood == "happy" else f'<path d="M225 230q16 -16 32 0" fill="none" stroke="{eye}" stroke-width="6" stroke-linecap="round"/><path class="tear" d="M318 200q12 17 0 24q-12 -7 0 -24Z" fill="#93c5fd"/>')
         face = f'<g filter="url(#glow)">{eyes}{mouth}</g><ellipse cx="146" cy="216" rx="15" ry="8" fill="#fb7185" opacity=".55"/><ellipse cx="312" cy="212" rx="12" ry="7" fill="#fb7185" opacity=".55"/>'
     crown = f'<path d="M132 34L140 -34L172 2L196 -46L220 2L252 -34L260 34Q196 8 132 34Z" fill="{GOLD}" stroke="#0c1024" stroke-width="4" stroke-linejoin="round"/>' if level >= 10 else ""
-    return (f'<ellipse cx="190" cy="535" rx="185" ry="20" fill="#070818" opacity=".5"/><g class="sit"><ellipse cx="196" cy="300" rx="62" ry="26" fill="#0e1a22"/>{art("body", 0, 240, 396, 325)}<circle class="core" cx="233" cy="349" r="17" fill="{eye}" filter="url(#glow)"/>'
+    limb = ('<path d="M304 340L320 410" stroke="#14202a" stroke-width="35" stroke-linecap="round"/>'
+            '<path d="M304 340L320 410" stroke="#cbcad4" stroke-width="30" stroke-linecap="round"/>')
+    hand = ('<g transform="translate(320 416) rotate(-10)"><path d="M-13 4V30H13V4Z" fill="#cbcad4" stroke="#14202a" stroke-width="2.7" stroke-linejoin="round"/><g class="palm"><g class="hand" fill="#dfe0ea" stroke="#14202a" stroke-width="2.6" stroke-linejoin="round">'
+            '<g transform="translate(-15 27) rotate(27)"><path d="M0 -3V20" stroke="#14202a" stroke-width="7"/><rect x="-8" y="0" width="16" height="13" rx="2.5"/><rect x="-7.5" y="15.5" width="15" height="14" rx="5"/></g>'
+            '<g transform="translate(0 32) rotate(0)"><path d="M0 -3V20" stroke="#14202a" stroke-width="7"/><rect x="-8" y="0" width="16" height="13" rx="2.5"/><rect x="-7.5" y="15.5" width="15" height="14" rx="5"/></g>'
+            '<g transform="translate(15 27) rotate(-27)"><path d="M0 -3V20" stroke="#14202a" stroke-width="7"/><rect x="-8" y="0" width="16" height="13" rx="2.5"/><rect x="-7.5" y="15.5" width="15" height="14" rx="5"/></g>'
+            '<g transform="translate(17 11) rotate(-82)"><path d="M0 -3V18" stroke="#14202a" stroke-width="7"/><rect x="-8" y="0" width="16" height="11" rx="2.5"/><rect x="-7.5" y="13.5" width="15" height="13" rx="5"/></g>'
+            '<path d="M-14 4H14L19 11V26L14 32H-14L-19 26V11Z"/><path d="M-14 5L-18 11V26L-14 31H-9V5Z" fill="#8c98b2" stroke="none"/><circle cx="2" cy="18" r="5.5" fill="#6ff7e6" stroke-width="2"/></g></g><rect x="-20" y="-6" width="40" height="13" rx="6" fill="#14202a"/></g>')
+    return (f'<ellipse cx="190" cy="535" rx="185" ry="20" fill="#070818" opacity=".5"/><g class="sit"><ellipse cx="196" cy="300" rx="62" ry="26" fill="#0e1a22"/><g class="shoo">{limb}{art("robot-arm", 280, 300, 80, 160)}{hand}</g>{art("body", 0, 240, 396, 325)}<circle class="core" cx="233" cy="349" r="17" fill="{eye}" filter="url(#glow)"/>'
             f'<g class="head"><g class="jolt">{art("head", 0, 0, 396, 310)}{face}{crown}</g></g></g>')
 
 
@@ -305,9 +313,9 @@ def streak_card(days, total, pet, idle_days, weeks, today, phone=False):
            ".fs{animation:fs 6s linear infinite}@keyframes fs{0%{opacity:0;transform:scale(.3)}8%{opacity:1;transform:none}66%{opacity:1;transform:rotate(360deg)}75%{opacity:1;transform:rotate(400deg) scale(.55)}76%,100%{opacity:0;transform:rotate(400deg) scale(.2)}}"
            ".crumb{opacity:0;animation:crumb 3s infinite}@keyframes crumb{0%,51%{opacity:0;transform:none}53%{opacity:1}72%,100%{opacity:0;transform:translate(var(--x),34px) rotate(160deg)}}"
            # the cat: one visit every 24 seconds
-           f".cat{{transform:translateX({stop}px);animation:cat 24s linear infinite}}@keyframes cat{{0%,24%{{transform:translateX({far}px)}}42%,70%{{transform:translateX({stop}px)}}90%,100%{{transform:translateX({far}px)}}}}"
-           ".walk,.poke,.meow{opacity:0}.walk{animation:walk 24s step-end infinite}@keyframes walk{0%{opacity:1}42%{opacity:0}70%{opacity:1}}.still{animation:still 24s step-end infinite}@keyframes still{0%{opacity:0}42%{opacity:1}49%{opacity:0}63%{opacity:1}70%{opacity:0}}"
-           ".poke{animation:poke 24s step-end infinite}@keyframes poke{0%{opacity:0}49%{opacity:1}63%{opacity:0}}.turn{transform-origin:240px 0;animation:turn 24s step-end infinite}@keyframes turn{0%{transform:none}70%{transform:scaleX(-1)}}"
+           f".cat{{transform:translateX({stop}px);animation:cat 24s linear infinite}}@keyframes cat{{0%,24%{{transform:translateX({far}px)}}42%,58.5%{{transform:translateX({stop}px)}}60%,70%{{transform:translateX({stop + 16}px)}}90%,100%{{transform:translateX({far}px)}}}}"
+           ".walk,.poke,.meow{opacity:0}.walk{animation:walk 24s step-end infinite}@keyframes walk{0%{opacity:1}42%{opacity:0}70%{opacity:1}}.still{animation:still 24s step-end infinite}@keyframes still{0%{opacity:0}42%{opacity:1}49%{opacity:0}58.5%{opacity:1}70%{opacity:0}}"
+           ".poke{animation:poke 24s step-end infinite}@keyframes poke{0%{opacity:0}49%{opacity:1}58.5%{opacity:0}}.turn{transform-origin:240px 0;animation:turn 24s step-end infinite}@keyframes turn{0%{transform:none}70%{transform:scaleX(-1)}}"
            ".meow{transform-origin:60px -560px;animation:meow 24s infinite}@keyframes meow{0%,43%{opacity:0;transform:scale(.4)}44%,48%{opacity:1;transform:none}49%,100%{opacity:0;transform:scale(.9)}}"
            ".paw{transform-origin:-22px -262px;animation:paw .56s ease-in-out infinite alternate}@keyframes paw{from{transform:rotate(8deg)}to{transform:rotate(-16deg)}}"
            ".step{animation:step .36s ease-in-out infinite alternate}@keyframes step{to{transform:translateY(-9px)}}"
@@ -315,8 +323,12 @@ def streak_card(days, total, pet, idle_days, weeks, today, phone=False):
            ".fb{transform-origin:250px -132px;animation:fb .72s ease-in-out infinite alternate}@keyframes fb{from{transform:rotate(14deg)}to{transform:rotate(-22deg)}}.nb{transform-origin:362px -122px;animation:nb .72s ease-in-out infinite alternate}@keyframes nb{from{transform:rotate(-8deg)}to{transform:rotate(20deg)}}"
            ".tail{transform-origin:395px -225px;animation:tail 1.1s ease-in-out infinite alternate}@keyframes tail{from{transform:rotate(-16deg)}to{transform:rotate(4deg)}}"
            # he notices the cat, and is not impressed
-           ".look{animation:look 24s infinite}@keyframes look{0%,36%{transform:none}39%,80%{transform:translate(13px,6px)}84%,100%{transform:none}}.cross{opacity:0;animation:cross 24s step-end infinite}@keyframes cross{0%{opacity:0}50%{opacity:1}66%{opacity:0}}"
-           ".jolt{transform-origin:196px 300px;animation:jolt 24s infinite}@keyframes jolt{0%,50%,63%,100%{transform:none}51.5%,56%,60.5%{transform:rotate(-4deg)}53.5%,58%{transform:rotate(1deg)}}")
+           ".look{animation:look 24s infinite}@keyframes look{0%,36%{transform:none}39%,80%{transform:translate(13px,6px)}84%,100%{transform:none}}.cross{opacity:0;animation:cross 24s step-end infinite}@keyframes cross{0%{opacity:0}50%{opacity:1}73%{opacity:0}}"
+           ".jolt{transform-origin:196px 300px;animation:jolt 24s infinite}@keyframes jolt{0%,50%,58%,100%{transform:none}51.5%,56%{transform:rotate(-4deg)}53.5%{transform:rotate(1deg)}60%,71%{transform:rotate(3deg)}}"
+           # ... so he waves it away
+           ".shoo{transform-origin:304px 338px;animation:shoo 24s ease-in-out infinite}@keyframes shoo{0%,57%,75%,100%{transform:none}"
+           + "".join(f"{59 + k * 1.2:.1f}%{{transform:rotate({-122 if k % 2 == 0 else -84}deg)}}" for k in range(11)) + "}"
+           ".palm{opacity:0;animation:palm 24s step-end infinite}@keyframes palm{0%{opacity:0}57.4%{opacity:1}74.4%{opacity:0}}.hand{transform-origin:0 2px;animation:hand .29s ease-in-out infinite alternate}@keyframes hand{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}")
     return svg(w, h, f"{current} day streak, best {longest}, {total} contributions this year. Patch the robot is level {level}.", css, body + "</g>")
 
 
@@ -417,7 +429,7 @@ def redraw(state, total, weeks, today):
     idle = next((i for i, d in enumerate(reversed(days)) if d), 99)
     state["pet"]["xp"] = max(state["pet"]["xp"], total + 2 * state["pet"]["meals"])
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, phone in (("rooftop", False), ("rooftop-phone", True)):
+    for name, phone in (("patch-town", False), ("patch-town-phone", True)):
         (OUT / f"{name}.svg").write_text(streak_card(days, total, state["pet"], idle, weeks, today, phone))
     (OUT / "boss-card.svg").write_text(draw_boss(state))
 

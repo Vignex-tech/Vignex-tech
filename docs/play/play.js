@@ -10,11 +10,12 @@ const TITLES = { test: "play: boss test", refactor: "play: boss refactor", resta
 const STRONG = ["Ow! That's my one weakness!", "Who told you about that?!", "Stop! I'll be good!"];
 const WEAK = ["Is that all you've got?", "That tickles.", "Nice try. Pick something else."];
 const PATS = ["Beep boop! Again!", "My circuits are warm.", "You have good hands.", "Best visitor today. Don't tell the others.", "Purr.exe is running."];
+const CATS = ["Seven pats? Now the cat is jealous.", "Too many pats. Somebody noticed.", "Whoa, dizzy. And here comes the cat."];
 const FEEDS = ["Crunch! Tastes like lithium.", "Nom. Is that AA? Fancy.", "Full power!", "One more and I can fly. Probably."];
 
 const $ = (id) => document.getElementById(id), pick = (a) => a[Math.floor(Math.random() * a.length)], roll = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 let state = { boss: { n: 0, hp: 100, max: 100, fighters: [] }, pet: { xp: 0, meals: 0, pats: 0, last: "" } };
-let hp = 100, extraXp = 0, pats = [], busy = false, polling = 0;
+let hp = 100, extraXp = 0, pats = [], busy = false, polling = 0, visiting = false;
 
 function add(stage, cls, text, style = {}) {
   const el = document.createElement("span");
@@ -32,6 +33,7 @@ function draw() {
   $("hp").style.width = 100 * hp / b.max + "%"; $("hp").style.background = hp / b.max > .35 ? "" : "#f87171"; $("hpText").textContent = `${hp} / ${b.max} HP`;
   $("bossShared").textContent = `On the profile: ${b.hp} of ${b.max} HP left. ` + (b.fighters.length ? `Fighting: ${b.fighters.slice(-3).reverse().join(", ")}.` : "Nobody has hit it yet.");
   $("level").textContent = "Level " + level; $("xp").style.width = 100 * (xp - low) / (high - low) + "%"; $("xpText").textContent = `${xp} / ${high} XP`;
+  $("patch").classList.toggle("king", level >= 10);
   $("petShared").textContent = `On the profile: ${p.pats} ${p.pats === 1 ? "pat" : "pats"} and ${p.meals} ${p.meals === 1 ? "battery" : "batteries"} so far.` + (p.last ? ` Last visitor: ${p.last}.` : "");
 }
 
@@ -61,17 +63,40 @@ function burst(stage, n, color) {
   for (let i = 0; i < n; i++) add(stage, "bit", "", { left: "50%", top: "50%", background: color, "--x": roll(-170, 170) + "px", "--y": roll(-130, 130) + "px" });
 }
 
-function mood(cls, ms) { const bot = $("patch"); bot.classList.remove("happy", "dizzy"); bot.classList.add(cls); clearTimeout(mood.t); mood.t = setTimeout(() => bot.classList.remove(cls), ms); }
+function mood(cls, ms) { const bot = $("patch"); bot.classList.remove("happy", "dizzy", "chew"); bot.classList.add(cls); clearTimeout(mood.t); mood.t = setTimeout(() => bot.classList.remove(cls), ms); }
+// Where a part of the scene is inside the pet stage, so hands, batteries and bubbles land on it.
+function at(id, up = .5) { const s = $("petStage").getBoundingClientRect(), r = $(id).getBoundingClientRect(); return [`${r.x + r.width / 2 - s.x}px`, `${r.y + r.height * up - s.y}px`]; }
+// The cat walks in, says meow and pokes Patch until he has had enough and waves it away.
+async function visit() {
+  if (visiting) return; visiting = true;
+  const cat = $("cat"), bot = $("patch"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  cat.setAttribute("class", "walk go here"); await wait(1500); bot.classList.add("watch"); await wait(1300);
+  cat.setAttribute("class", "sit here"); const [left, top] = at("cat", -.08); add("petStage", "meow", "meow", { left, top }); await wait(1400);
+  cat.setAttribute("class", "poke here"); bot.classList.add("poked"); await wait(2400);
+  bot.classList.remove("poked"); bot.classList.add("raise"); await wait(280); bot.classList.add("shoo");
+  cat.setAttribute("class", "sit here away"); await wait(1900);
+  setTimeout(() => bot.classList.remove("shoo", "raise"), 900);
+  cat.setAttribute("class", "walk back here"); void cat.getBoundingClientRect(); cat.setAttribute("class", "walk back go"); await wait(1400); bot.classList.remove("watch"); await wait(1500);
+  cat.setAttribute("class", "walk"); visiting = false;
+}
+function patCat() {
+  const [left, top] = at("cat", .2);
+  for (let i = 0; i < 3; i++) setTimeout(() => add("petStage", "pop", "🧡", { left, top, "--x": roll(-40, 40) + "px" }), i * 120);
+  $("petSays").textContent = "You patted the cat. Patch saw that.";
+}
 function pat() {
   const now = Date.now(); pats = pats.filter((t) => now - t < 3000).concat(now);
-  if (pats.length >= 7) { pats = []; mood("dizzy", 2200); play($("patch"), "spin", 1000); $("petSays").textContent = "Whoa. Too many pats. Rebooting..."; return; }
-  add("petStage", "rub", "👋"); mood("happy", 1600); play($("patch"), "wave", 1500); play($("bot"), "squish", 960);
-  for (let i = 0; i < 4; i++) setTimeout(() => add("petStage", "pop", pick(["💙", "💜", "✨"]), { left: roll(30, 70) + "%", top: "40%", "--x": roll(-50, 50) + "px" }), i * 110);
+  if (pats.length >= 7) { pats = []; mood("dizzy", 2200); $("petSays").textContent = pick(CATS); visit(); return; }
+  const [x, y] = at("head", -.02), [hx, hy] = at("mouth", -2);
+  add("petStage", "rub", "👋", { "--l": x, "--t": y }); mood("happy", 1600); play($("bot"), "squish", 960);
+  for (let i = 0; i < 4; i++) setTimeout(() => add("petStage", "pop", pick(["💙", "💜", "✨"]), { left: hx, top: hy, "--x": roll(-50, 50) + "px" }), i * 110);
   $("petSays").textContent = pick(PATS); offer("petSave", "pat");
 }
 function feed() {
-  add("petStage", "fly", "🔋"); offer("petSave", "feed");
-  setTimeout(() => { extraXp += 2; mood("happy", 1600); play($("patch"), "hop", 1000); add("petStage", "pop", "+2 XP", { left: "50%", top: "30%", color: "#34d399" }); burst("petStage", 8, "#fbc83c"); $("petSays").textContent = pick(FEEDS); draw(); }, 600);
+  const [x, y] = at("face", .8);
+  add("petStage", "fly", "🔋", { "--l": x, "--t": y }); offer("petSave", "feed");
+  setTimeout(() => mood("chew", 1100), 550);
+  setTimeout(() => { extraXp += 2; mood("happy", 1600); play($("patch"), "hop", 1000); add("petStage", "pop", "+2 XP", { left: x, top: "30%", color: "#34d399" }); burst("petStage", 8, "#fbc83c"); $("petSays").textContent = pick(FEEDS); draw(); }, 1700);
 }
 
 async function load(fresh) {
@@ -103,9 +128,11 @@ async function watch(box) {
 function act(move) { if (move === "pat") pat(); else if (move === "feed") feed(); else if (move in TITLES) attack(move); }
 document.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => act(b.dataset.do)));
 $("patch").addEventListener("click", pat);
+$("cat").addEventListener("click", patCat);
+setInterval(() => { if (!document.hidden) visit(); }, 30000);
 $("patch").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pat(); } });
 addEventListener("pointermove", (e) => {
-  for (const [id, svg, reach] of [["eyesOpen", $("patch"), 5], ["bossEyes", $("bossStage").firstElementChild, 6]]) {
+  for (const [id, svg, reach] of [["eyesOpen", $("patch"), 13], ["bossEyes", $("bossStage").firstElementChild, 6]]) {
     const r = svg.getBoundingClientRect(), x = e.clientX - r.x - r.width / 2, y = e.clientY - r.y - r.height / 2, d = Math.hypot(x, y) || 1, k = Math.min(1, d / 120) * reach;
     $(id).setAttribute("transform", `translate(${x / d * k} ${y / d * k})`);
   }

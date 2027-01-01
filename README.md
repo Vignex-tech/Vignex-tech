@@ -26,7 +26,7 @@ You're allowed to press everything.
 
 The plan is simple: keep the lights on, and keep Patch fed.
 
-<a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><picture><source media="(max-width: 600px)" srcset="assets/play/rooftop-phone.svg"><img src="assets/play/rooftop.svg" width="100%" alt="My commit streak, drawn as a town: each building is a week, each lit window a day with commits. Patch, a small white robot, sits on a rooftop eating commits while a tabby cat keeps bothering him."></picture></a>
+<a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><picture><source media="(max-width: 600px)" srcset="assets/play/patch-town-phone.svg"><img src="assets/play/patch-town.svg" width="100%" alt="My commit streak, drawn as a town: each building is a week, each lit window a day with commits. Patch, a small white robot, sits on a rooftop eating commits while a tabby cat keeps bothering him."></picture></a>
 
 <p align="center"><b>Patch:</b> <a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><b>👋 Pat</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#feed"><b>🔋 Feed</b></a></p>
 
