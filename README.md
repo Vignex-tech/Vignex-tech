@@ -5,11 +5,11 @@
 <a href="https://linkedin.com/in/vignesh-m-surie-243489210"><img src="assets/cards/btn-linkedin.svg" width="210" alt="LinkedIn"></a>
 </p>
 
-<p align="center">Now: AI at <b>Lumen Technologies</b>, and a Masters in AI at <b>IIT Jodhpur</b></p>
-
 <a href="https://vignex-tech.github.io/Vignex-tech/Vignesh-M-Surie-CV.pdf"><picture><source media="(max-width: 600px)" srcset="assets/cards/skills-phone.svg"><img src="assets/cards/skills.svg" width="100%" alt="Skills. Generative AI: RAG, LLM agents, LangChain, Azure OpenAI, Copilot Studio. Machine learning: PyTorch, scikit-learn, Keras, MLflow, Databricks, SQL. Apps: Python, FastAPI, Node.js, React, TypeScript, Power BI. Shipping: Azure, Docker, Kubernetes, Jenkins, GitHub Actions."></picture></a>
 
 ## Playground
+
+You're allowed to press everything.
 
 <p align="center">
 <a href="https://vignex-tech.github.io/Vignex-tech/"><img src="assets/cards/codemon.svg" width="375" alt="CodeMon, a small RPG about AI and Python. Click to play."></a>
@@ -26,12 +26,16 @@
 
 ## Commit streak
 
+The plan is simple: keep the lights on.
+
 <img src="assets/play/city.svg" width="100%" alt="My commit streak and contributions, drawn as a city: each building is a week, each lit window is a day with commits">
 
 <!-- new-repos:start -->
 <!-- new-repos:end -->
 
-## Things I've built
+## What if...
+
+Every project here started as a question.
 
 <p align="center">
 <img src="assets/cards/taxi.svg" width="375" alt="Crazy Taxi Online, private: adds online multiplayer to a 2002 PC game. C, DLL proxy, netcode, Python, Cloudflare.">
@@ -48,7 +52,7 @@ Also: an [installable progress tracker](https://github.com/Vignex-tech/my_progre
 
 ## Skills, with receipts
 
-Tap a receipt to see the code behind it.
+5+ years in, and I keep the receipts. Tap one to see the code.
 
 <p align="center">
 <a href="https://github.com/Vignex-tech/imdbreview_mlops/blob/main/imdb-review/src/train.py"><img src="assets/cards/receipt-train.svg" width="245" alt="Train a model: 5-fold cross-validation, scikit-learn, MLflow"></a>
@@ -58,3 +62,7 @@ Tap a receipt to see the code behind it.
 <a href="https://github.com/Vignex-tech/alarm_app/blob/main/app/src/main/java/com/vignex/alarmclock/AlarmScheduler.java"><img src="assets/cards/receipt-android.svg" width="245" alt="Ship Android: an alarm with no dependencies that rings in deep sleep"></a>
 <a href="https://github.com/Vignex-tech/my_progress_tracker"><img src="assets/cards/receipt-pwa.svg" width="245" alt="Ship a web app: installable, with an Android build"></a>
 </p>
+
+<br>
+
+<p align="center"><b>This page is the worst it will ever be.</b><br>Come back next year.</p>
