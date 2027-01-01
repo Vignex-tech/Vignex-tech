@@ -1,0 +1,356 @@
+"""Runs the playground on my profile: the community boss, the robot, the commit city and the cards for new repos.
+
+Visitors play by opening an issue with a fixed title. Each run reads every open "play:" issue,
+updates state.json, redraws the pictures and writes the replies. Only the exact titles in MOVES
+do anything, and nothing a visitor types is ever executed or shown.
+
+New public repos get a card by themselves. Forks, archived and empty repos are skipped, and so is any repo with
+the topic "hide-from-profile" or one the README already links to. The card text is the repo's description.
+
+  python play/playground.py update   apply moves and redraw
+  python play/playground.py reply    answer and close the issues handled by "update"
+"""
+import html
+import json
+import math
+import os
+import random
+import re
+import sys
+import textwrap
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE, REPLIES, OUT = ROOT / "play/state.json", ROOT / "play/.replies.json", ROOT / "assets/play"
+OWNER, REPO = "Vignex-tech", "Vignex-tech/Vignex-tech"
+README = ROOT / "README.md"
+START, END = "<!-- new-repos:start -->", "<!-- new-repos:end -->"
+NEW_SINCE, MAX_NEW = "2027-01-01", 4  # repos created from this day on get a card, newest first
+COOLDOWN = 10 * 60  # seconds between two moves of the same kind by one person
+
+MOVES = {
+    "play: boss test": ("boss", "test"), "play: boss refactor": ("boss", "refactor"),
+    "play: boss restart": ("boss", "restart"), "play: pet feed": ("pet", "feed"), "play: pet pat": ("pet", "pat"),
+}
+MOVE_NAMES = {"test": "Write a test", "refactor": "Refactor", "restart": "Turn it off and on"}
+BOSSES = [  # name, what it says, the move that hurts it most
+    ("Flaky Test", "I passed on your machine.", "test"),
+    ("Spaghetti Code", "Touch one line. I dare you.", "refactor"),
+    ("Memory Leak", "I only need a little more RAM.", "restart"),
+    ("Model Drift", "I was accurate in June.", "test"),
+]
+BG, LINE, TXT, DIM = "#0b1428", "#26365c", "#f0f6ff", "#9fb2d4"
+CYAN, GOLD, RED, GREEN, PURPLE = "#22d3ee", "#fbc83c", "#f87171", "#34d399", "#c4b5fd"
+
+
+# ---- GitHub ----
+def api(method, path, body=None):
+    req = urllib.request.Request("https://api.github.com" + path, method=method,
+                                 data=json.dumps(body).encode() if body else None,
+                                 headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                                          "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def open_moves():
+    issues = api("GET", f"/repos/{REPO}/issues?state=open&sort=created&direction=asc&per_page=100")
+    return [(i["number"], i["title"].strip().lower(), i["user"]["login"]) for i in issues
+            if "pull_request" not in i and i["title"].strip().lower() in MOVES]
+
+
+def commit_weeks():
+    query = ("query($u:String!){user(login:$u){contributionsCollection{contributionCalendar"
+             "{totalContributions weeks{contributionDays{contributionCount}}}}}}")
+    cal = api("POST", "/graphql", {"query": query, "variables": {"u": OWNER}})
+    cal = cal["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    return cal["totalContributions"], [[d["contributionCount"] for d in w["contributionDays"]] for w in cal["weeks"]]
+
+
+def new_repos(readme):
+    """Public repos that should get a card. Private repos are never in this list."""
+    handmade = readme.split(START)[0] + readme.split(END)[1]
+    linked = {n.lower() for n in re.findall(rf"github\.com/{OWNER}/([\w.-]+)", handmade)}
+    found = []
+    for r in api("GET", f"/users/{OWNER}/repos?type=owner&sort=created&direction=desc&per_page=100"):
+        if (r["private"] or r["fork"] or r["archived"] or not r["language"] or r["created_at"] < NEW_SINCE
+                or r["name"].lower() in linked or "hide-from-profile" in r.get("topics", [])
+                or not re.fullmatch(r"[\w.-]{1,100}", r["name"])):
+            continue
+        found.append(r)
+    for r in found[:MAX_NEW]:
+        sizes = api("GET", f"/repos/{OWNER}/{r['name']}/languages")
+        r["stack"] = sorted(sizes, key=sizes.get, reverse=True)[:4] or [r["language"]]
+    return found[:MAX_NEW]
+
+
+# ---- Rules ----
+def new_state():
+    return {"boss": {"n": 0, "hp": 100, "max": 100, "fighters": []}, "wins": [],
+            "pet": {"xp": 0, "meals": 0, "pats": 0, "last": ""}, "seen": {}, "done": []}
+
+
+def play(state, title, user, now):
+    """Applies one move and returns the reply."""
+    kind, move = MOVES[title]
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,39}", user):
+        return "Sorry, that account can't play."
+    key = f"{kind}:{user}"
+    wait = COOLDOWN - (now - state["seen"].get(key, 0))
+    if wait > 0:
+        return f"Easy, champion! You can do that again in {math.ceil(wait / 60)} min."
+    state["seen"][key] = now
+    if kind == "pet":
+        pet = state["pet"]
+        pet["last"] = user
+        if move == "pat":
+            pet["pats"] += 1
+            return "Beep boop! Patch liked that. 💙"
+        pet["meals"] += 1
+        return "Crunch! Patch ate the battery and gained 2 XP. 🔋"
+    boss = state["boss"]
+    name, _, weak = BOSSES[boss["n"] % len(BOSSES)]
+    strong = move == weak
+    hit = min(boss["hp"], random.randint(14, 20) if strong else random.randint(4, 9))
+    boss["hp"] -= hit
+    boss["fighters"] = [f for f in boss["fighters"] if f != user] + [user]
+    text = f"**{MOVE_NAMES[move]}** hits {name} for {hit}. " + ("It's super effective! " if strong else "")
+    if boss["hp"] > 0:
+        return text + f"{boss['hp']} of {boss['max']} HP left. Every visitor shares this fight, so send a friend."
+    state["wins"] = (state["wins"] + [{"boss": name, "by": user, "team": len(boss["fighters"])}])[-20:]
+    size = min(300, boss["max"] + 25)
+    state["boss"] = {"n": boss["n"] + 1, "hp": size, "max": size, "fighters": []}
+    return text + f"**{name} is down, and you landed the last hit!** 🏆 A new boss has arrived."
+
+
+# ---- Drawing ----
+SANS = 'font-family="Segoe UI,Helvetica,Arial,sans-serif"'
+MONO = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"'
+CALM = "@media(prefers-reduced-motion:reduce){*{animation:none!important}}"
+
+
+def text(x, y, s, size=14, fill=TXT, weight=400, anchor="start", font=SANS):
+    return (f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}" '
+            f'text-anchor="{anchor}" {font}>{s}</text>')
+
+
+def svg(w, h, title, css, body):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img"><title>{title}</title>'
+            f"<style>{css}{CALM}</style>{body}</svg>\n")
+
+
+def streaks(days):
+    """Current and longest run of days with commits. Today only counts once it has one."""
+    longest = run = 0
+    for d in days:
+        run = run + 1 if d else 0
+        longest = max(longest, run)
+    current = 0
+    for d in reversed(days if days[-1] else days[:-1]):
+        if not d:
+            break
+        current += 1
+    return current, longest
+
+
+def draw_city(total, weeks):
+    current, longest = streaks([d for w in weeks for d in w])
+    weeks = weeks[-30:]
+    top = max(1, max(sum(w) for w in weeks))
+    rnd = random.Random(4)
+    body = ('<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#0b1030"/><stop offset=".7" stop-color="#2a1f55"/>'
+            '<stop offset="1" stop-color="#6b3a5e"/></linearGradient><clipPath id="c"><rect width="846" height="270" rx="18"/></clipPath></defs>'
+            '<g clip-path="url(#c)"><rect width="846" height="270" fill="url(#s)"/>')
+    for _ in range(50):
+        body += (f'<rect class="t" style="animation-delay:-{rnd.random() * 4:.1f}s" x="{rnd.randint(0, 846)}" '
+                 f'y="{rnd.randint(0, 110)}" width="2" height="2" fill="#fff"/>')
+    body += '<circle cx="770" cy="48" r="22" fill="#fdf3c8"/><circle cx="761" cy="42" r="19" fill="#131338"/>'
+    for i, week in enumerate(weeks):
+        x, h = 18 + i * 27, 26 + 112 * math.sqrt(sum(week) / top)
+        body += f'<g class="b" style="animation-delay:{i * .04:.2f}s"><rect x="{x}" y="{252 - h:.0f}" width="24" height="{h:.0f}" fill="#101a3a" stroke="#2b3d70"/>'
+        lit = [d for d in week if d]
+        slots = [(x + 4 + c * 10, 252 - h + 7 + r * 12) for r in range(int((h - 10) // 12)) for c in range(2)]
+        chosen = set(rnd.sample(range(len(slots)), min(len(lit), len(slots))))
+        for k, (wx, wy) in enumerate(slots):
+            on = k in chosen
+            cls = f'class="w" style="animation-delay:-{rnd.random() * 9:.1f}s" ' if on else ""
+            body += f'<rect {cls}x="{wx}" y="{wy:.0f}" width="6" height="7" fill="{GOLD if on else "#1c2a55"}"/>'
+        body += "</g>"
+    body += (f'<rect y="252" width="846" height="18" fill="#070b18"/><g class="car"><rect x="-30" y="256" width="18" height="6" rx="2" fill="{RED}"/>'
+             f'<path d="M-12 258L14 254V264L-12 261Z" fill="#fde68a" opacity=".5"/></g>'
+             + f'<g class="f"><path d="M44 22C50 36 64 42 62 58C61 70 53 76 44 76C35 76 26 70 26 58C26 50 32 46 34 38C38 42 40 44 40 48C45 42 46 32 44 22Z" fill="#fb923c"/>'
+             f'<path d="M45 48C48 55 54 58 53 65C52 71 49 74 44 74C39 74 35 71 35 65C35 60 39 58 40 54C43 56 45 54 45 48Z" fill="{GOLD}"/></g>'
+             + "".join(text(x, 52, f"{n:,}", 30, color, 800) + text(x, 73, label, 13, DIM) for x, n, color, label in (
+                 (76, current, "#fb923c", "day streak"), (196, longest, GOLD, "longest streak"), (336, total, TXT, "contributions this year")))
+             + text(24, 98, "Each building is a week. Each lit window is a day with commits.", 12, DIM) + "</g>")
+    css = (".t{animation:t 4s infinite}@keyframes t{50%{opacity:.15}}.b{transform-origin:0 252px;animation:b .7s ease-out both}"
+           "@keyframes b{from{transform:scaleY(0)}}.w{animation:w 9s infinite}@keyframes w{0%,92%,100%{opacity:1}95%{opacity:.25}}"
+           ".f{transform-origin:44px 76px;animation:f .9s ease-in-out infinite alternate}@keyframes f{from{transform:scale(1,.93)}to{transform:scale(.95,1.06) rotate(2deg)}}.car{animation:c 11s linear infinite}@keyframes c{to{transform:translateX(900px)}}")
+    return svg(846, 270, f"{current} day streak, longest {longest}, {total} contributions in the last year", css, body)
+
+
+def draw_pet(pet, idle_days):
+    level = int(math.sqrt(pet["xp"] / 10)) + 1
+    low, high = 10 * (level - 1) ** 2, 10 * level ** 2
+    part = (pet["xp"] - low) / (high - low)
+    mood, line = (("happy", "Full of fresh commits.") if idle_days <= 2 else ("sleepy", "Waiting for the next commit.")
+                  if idle_days <= 6 else ("hungry", "No commits lately. Please feed me."))
+    eyes = {"happy": '<path d="M183 70q8 -12 16 0M221 70q8 -12 16 0" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>',
+            "sleepy": '<path d="M183 68H199M221 68H237" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>',
+            "hungry": '<circle cx="191" cy="67" r="7" fill="#22d3ee"/><circle cx="229" cy="67" r="7" fill="#22d3ee"/>'}[mood]
+    jet = (f'<g class="j"><path d="M180 133L186 152L192 133Z" fill="{GOLD}"/><path d="M228 133L234 152L240 133Z" fill="{GOLD}"/></g>' if level >= 5 else
+           '<rect x="184" y="132" width="16" height="10" rx="3" fill="#7f93bd"/><rect x="220" y="132" width="16" height="10" rx="3" fill="#7f93bd"/>')
+    crown = f'<path d="M190 38L194 22L204 32L210 18L216 32L226 22L230 38Z" fill="{GOLD}"/>' if level >= 10 else f'<path d="M210 40V24" stroke="#7f93bd" stroke-width="4"/><circle class="a" cx="210" cy="20" r="6" fill="{RED}"/>'
+    last = f'Last visitor: {pet["last"]}' if pet["last"] else "No visitors yet. Say hi!"
+    body = (f'<rect x="1.5" y="1.5" width="417" height="271" rx="15" fill="{BG}" stroke="{CYAN}" stroke-width="2"/>'
+            f'<path d="M3 160V17A14 14 0 0 1 17 3H403A14 14 0 0 1 417 17V160Z" fill="#0d2138"/><ellipse cx="210" cy="152" rx="46" ry="5" fill="#050b16"/>'
+            f'<g class="f">{jet}{crown}<path class="arm" d="M172 108q-20 4 -22 -18" fill="none" stroke="#7f93bd" stroke-width="8" stroke-linecap="round"/>'
+            f'<path d="M248 108q16 4 18 18" fill="none" stroke="#7f93bd" stroke-width="8" stroke-linecap="round"/><rect x="176" y="98" width="68" height="36" rx="10" fill="#c9d6f2"/>'
+            f'<path class="h" d="M210 124l-9 -9a5.5 5.5 0 0 1 9 -7a5.5 5.5 0 0 1 9 7Z" fill="{RED}"/><rect x="164" y="38" width="92" height="58" rx="16" fill="#e6edfb"/>'
+            f'<rect x="173" y="48" width="74" height="38" rx="11" fill="{BG}"/><g class="e">{eyes}</g></g>'
+            + "".join(f'<g class="c" style="animation-delay:-{i * 1.3:.1f}s"><rect x="{x}" y="6" width="10" height="10" rx="2" fill="{GREEN}"/></g>' for i, x in enumerate((60, 110, 300, 350)))
+            + f'<path d="M2 160H418" stroke="{LINE}"/>' + text(18, 190, "Patch, the robot", 19, TXT, 700) + text(402, 190, f"Level {level}", 14, CYAN, 700, "end")
+            + text(18, 214, f"I eat Vignesh's commits. {line}", 14, DIM)
+            + f'<rect x="18" y="226" width="384" height="9" rx="4.5" fill="#1b2947"/><rect class="x" x="18" y="226" width="{max(9, 384 * part):.0f}" height="9" rx="4.5" fill="{CYAN}"/>'
+            + text(18, 257, f'{pet["xp"]} / {high} XP', 11.5, CYAN, font=MONO) + text(402, 257, last, 11.5, DIM, anchor="end", font=MONO))
+    css = (".f{animation:f 3s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-7px)}}.e{transform-origin:210px 67px;animation:e 4s infinite}"
+           "@keyframes e{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}.a{animation:a 1.2s infinite}@keyframes a{50%{opacity:.3}}"
+           ".arm{transform-origin:172px 108px;animation:m .5s ease-in-out infinite alternate}@keyframes m{to{transform:rotate(-16deg)}}"
+           ".c{animation:c 5.2s linear infinite}@keyframes c{0%{transform:none;opacity:0}15%{opacity:.9}100%{transform:translateY(145px) rotate(0);opacity:0}}"
+           ".h{transform-origin:210px 114px;animation:h 1s infinite}@keyframes h{30%{transform:scale(1.2)}}.j{transform-origin:0 133px;animation:j .2s infinite alternate}@keyframes j{to{transform:scaleY(.7)}}"
+           ".x{transform-origin:18px 0;animation:x 1.2s ease-out}@keyframes x{from{transform:scaleX(0)}}")
+    return svg(420, 274, f"Patch the robot, level {level}, {mood}", css, body)
+
+
+def draw_boss(state):
+    boss = state["boss"]
+    name, quote, _ = BOSSES[boss["n"] % len(BOSSES)]
+    color = [RED, GOLD, GREEN, PURPLE][boss["n"] % 4]
+    part = boss["hp"] / boss["max"]
+    team = ", ".join(boss["fighters"][-3:][::-1]) or "nobody yet. Be the first!"
+    last = f'Last win: {state["wins"][-1]["boss"]}, finished by {state["wins"][-1]["by"]}' if state["wins"] else "No boss has been beaten yet."
+    blob = "M0 -74C44 -78 72 -44 70 0C68 26 78 52 62 70L44 54L26 72L8 54L-10 72L-28 54L-46 70L-62 52C-74 30 -68 10 -70 -6C-72 -46 -42 -72 0 -74Z"
+    grid = "".join(f'<path d="M{x} 0V260"/>' for x in range(0, 846, 36)) + "".join(f'<path d="M0 {y}H846"/>' for y in range(0, 260, 36))
+    bits = "".join(f'<rect class="p" style="animation-delay:-{i * .7:.1f}s" x="{560 + i * 29 % 250}" y="{70 + i * 47 % 150}" width="{6 + i % 3 * 4}" height="5" fill="{color}"/>' for i in range(12))
+    body = (f'<defs><clipPath id="c"><rect width="846" height="260" rx="18"/></clipPath><radialGradient id="g"><stop stop-color="{color}" stop-opacity=".35"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient></defs>'
+            f'<g clip-path="url(#c)"><rect width="846" height="260" fill="#0c1024"/><g stroke="#182044">{grid}</g><ellipse cx="676" cy="140" rx="200" ry="150" fill="url(#g)"/>{bits}'
+            f'<g transform="translate(676 136)"><g class="b"><path class="g1" d="{blob}" fill="{CYAN}" opacity=".55"/><path class="g2" d="{blob}" fill="{RED}" opacity=".55"/><path d="{blob}" fill="{color}"/>'
+            f'<path d="M-44 -30L-12 -18L-40 -4ZM44 -30L12 -18L40 -4Z" fill="{BG}"/><circle class="i" cx="-29" cy="-17" r="4" fill="#fff"/><circle class="i" cx="29" cy="-17" r="4" fill="#fff"/>'
+            f'<path d="M-36 18L-24 30L-12 18L0 30L12 18L24 30L36 18V34L24 44L12 34L0 44L-12 34L-24 44L-36 34Z" fill="{BG}"/></g></g>'
+            + text(36, 50, "COMMUNITY BOSS", 12, color, 700, font=MONO) + text(35, 88, name, 34, TXT, 800) + text(36, 114, f"“{quote}”", 15, DIM)
+            + f'<rect x="36" y="134" width="420" height="22" rx="11" fill="#1b2347"/><rect class="hp" x="36" y="134" width="{max(22, 420 * part):.0f}" height="22" rx="11" fill="{GREEN if part > .35 else RED}"/>'
+            + text(246, 150, f'{boss["hp"]} / {boss["max"]} HP', 12, BG if part > .55 else TXT, 700, "middle", MONO)
+            + text(36, 188, f"Fighting now: {team}", 14, TXT) + text(36, 211, last, 13, DIM) + text(36, 234, "One of the three moves below hurts it most.", 13, DIM) + "</g>")
+    css = (".b{animation:b 2.4s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-10px) scale(1.03)}}"
+           ".g1{animation:q 3s steps(1) infinite}.g2{animation:q 3s steps(1) infinite reverse}@keyframes q{0%{transform:translate(0)}60%{transform:translate(7px,2px)}68%{transform:translate(-9px,-3px)}76%{transform:translate(5px,0)}84%{transform:none}}"
+           ".p{animation:p 4s linear infinite}@keyframes p{0%{opacity:0;transform:translateY(20px)}40%{opacity:.8}to{opacity:0;transform:translateY(-40px)}}"
+           ".i{animation:i 3s infinite}@keyframes i{0%,40%{transform:none}50%,90%{transform:translateX(-7px)}}.hp{transform-origin:36px 0;animation:h 1.2s ease-out}@keyframes h{from{transform:scaleX(0)}}")
+    return svg(846, 260, f"Community boss: {name}, {boss['hp']} of {boss['max']} HP left", css, body)
+
+
+def repo_art(repo, color):
+    """Picks a moving picture that fits the repo: a network for AI, a phone for mobile, a page for web, else a terminal."""
+    words = " ".join([repo["name"], repo["description"] or "", *repo.get("topics", [])]).lower()
+    main, rnd = repo["stack"][0], random.Random(repo["name"])
+    if main == "Jupyter Notebook" or re.search(r"\b(ai|ml|llm|rag|agents?|models?|neural|gpt|claude|gemini|mlops|nlp)\b", re.sub(r"[-_]", " ", words)):
+        layers = [[(110 + i * 66, 80 + (j - (n - 1) / 2) * 32) for j in range(n)] for i, n in enumerate((3, 4, 4, 2))]
+        art = "".join(f'<path d="M{a[0]} {a[1]}L{b[0]} {b[1]}" stroke="#2f4378"/><path class="s" style="animation-delay:-{rnd.random() * 4:.1f}s" d="M{a[0]} {a[1]}L{b[0]} {b[1]}" stroke="{color}" stroke-width="2"/>'
+                      for p, q in zip(layers, layers[1:]) for a in p for b in q)
+        art += "".join(f'<circle class="n" style="animation-delay:{i * .4 + j * .1:.1f}s" cx="{x}" cy="{y}" r="9" fill="{color}"/>' for i, l in enumerate(layers) for j, (x, y) in enumerate(l))
+        return art, ".s{stroke-dasharray:8 90;animation:s 4s linear infinite}@keyframes s{from{stroke-dashoffset:98}}.n{animation:n 2.4s infinite}@keyframes n{0%,100%{opacity:.45}40%{opacity:1}}"
+    if main in ("Java", "Kotlin", "Swift", "Dart"):
+        art = f'<rect x="168" y="14" width="84" height="180" rx="14" fill="{BG}" stroke="{color}" stroke-width="3"/><rect x="196" y="21" width="28" height="5" rx="2.5" fill="{LINE}"/>'
+        art += "".join(f'<g class="m" style="animation-delay:{i * .5:.1f}s"><rect x="178" y="{36 + i * 32}" width="64" height="24" rx="6" fill="#1b2947"/><circle cx="191" cy="{48 + i * 32}" r="6" fill="{color}"/><rect x="203" y="{45 + i * 32}" width="{rnd.randint(18, 32)}" height="5" rx="2.5" fill="{DIM}"/></g>' for i in range(4))
+        art += "".join(f'<circle class="r" style="animation-delay:-{i}s" cx="210" cy="86" r="62" fill="none" stroke="{color}" stroke-width="2"/>' for i in range(3))
+        return art, ".m{animation:m 6s ease-out infinite both}@keyframes m{0%{opacity:0;transform:translateY(14px)}10%,92%{opacity:1;transform:none}100%{opacity:0}}.r{transform-origin:210px 86px;animation:r 3s ease-out infinite}@keyframes r{from{transform:scale(.8);opacity:.6}to{transform:scale(2.4);opacity:0}}"
+    web = main in ("HTML", "CSS", "JavaScript", "TypeScript", "Vue", "Svelte", "Astro")
+    art = f'<rect x="50" y="18" width="320" height="170" rx="10" fill="{BG}" stroke="#3a4f86" stroke-width="2"/><path d="M50 42H370" stroke="#3a4f86" stroke-width="2"/>'
+    art += "".join(f'<circle cx="{66 + i * 15}" cy="30" r="4" fill="{c}"/>' for i, c in enumerate((RED, GOLD, GREEN)))
+    if web:
+        blocks = [(64, 54, 292, 34, color), (64, 98, 90, 48, "#27407a"), (165, 98, 90, 48, "#27407a"), (266, 98, 90, 48, "#27407a")]
+        art += "".join(f'<rect class="m" style="animation-delay:{i * .5:.1f}s" x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{c}"/>' for i, (x, y, w, h, c) in enumerate(blocks))
+        art += '<path class="p" d="M0 0L0 20L5 15L9 24L13 22L9 14L16 14Z" fill="#fff" stroke="#0b1428"/>'
+        return art, ".m{animation:m 6s ease-out infinite both}@keyframes m{0%{opacity:0;transform:translateY(12px)}10%,92%{opacity:1;transform:none}100%{opacity:0}}.p{animation:p 6s ease-in-out infinite}@keyframes p{0%,100%{transform:translate(330px,130px)}35%{transform:translate(200px,66px)}70%{transform:translate(110px,112px)}}"
+    css = ""
+    for i in range(6):
+        x = 66 + rnd.choice((0, 0, 16, 32))
+        art += f'<g class="k{i}" style="transform-origin:{x}px 0">'
+        for w in (rnd.randint(24, 60), rnd.randint(40, 90), rnd.randint(20, 60)):
+            art += f'<rect x="{x}" y="{56 + i * 17}" width="{w}" height="7" rx="3.5" fill="{rnd.choice((color, TXT, PURPLE, DIM))}"/>'
+            x += w + 8
+        art += "</g>"
+        css += f".k{i}{{animation:k{i} 8s -3s steps(14) infinite}}@keyframes k{i}{{0%,{i * 12}%{{transform:scaleX(0)}}{i * 12 + 12}%,95%{{transform:scaleX(1)}}100%{{transform:scaleX(0)}}}}"
+    return art, css
+
+
+def draw_repo(repo):
+    color = [CYAN, GOLD, GREEN, PURPLE, RED][sum(map(ord, repo["name"])) % 5]
+    art, css = repo_art(repo, color)
+    safe = lambda s: html.escape(s, quote=True)
+    title = textwrap.shorten(re.sub(r"[-_]+", " ", repo["name"]).strip().capitalize(), 30, placeholder="…") or repo["name"][:30]
+    about = " ".join((repo["description"] or f"A new {repo['stack'][0]} project.").split())
+    lines = textwrap.wrap(about, 50, max_lines=2, placeholder="…")
+    stack = textwrap.shorten(" · ".join(repo["stack"]), 52, placeholder="…")
+    body = (f'<defs><clipPath id="c"><rect x="2" y="2" width="416" height="158" rx="14"/></clipPath></defs><rect x="1.5" y="1.5" width="417" height="271" rx="15" fill="{BG}" stroke="{color}" stroke-width="2"/>'
+            f'<g clip-path="url(#c)"><rect width="420" height="160" fill="#101c3a"/>{art}</g><path d="M2 160H418" stroke="{LINE}"/>' + text(18, 190, safe(title), 19, TXT, 700)
+            + f'<g class="new"><rect x="360" y="173" width="42" height="20" rx="10" fill="{color}"/>' + text(381, 187, "NEW", 11, BG, 800, "middle") + "</g>"
+            + "".join(text(18, 214 + i * 19, safe(l), 14, DIM) for i, l in enumerate(lines)) + text(18, 257, safe(stack), 11.5, color, font=MONO))
+    return svg(420, 274, safe(f"{title}: {about}"), css + ".new{animation:new 1.6s ease-in-out infinite alternate}@keyframes new{to{opacity:.55}}", body)
+
+
+def update_repos():
+    """Redraws the cards for new repos and lists them in the README. The section only exists when there is one."""
+    readme = README.read_text()
+    repos = new_repos(readme)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("new-*.svg"):
+        old.unlink()
+    cards = ""
+    for r in repos:
+        (OUT / f"new-{r['name']}.svg").write_text(draw_repo(r))
+        alt = html.escape(" ".join(f"{r['name']}: {r['description'] or 'a new project'}".split()), quote=True)
+        cards += f'<a href="https://github.com/{OWNER}/{r["name"]}"><img src="assets/play/new-{r["name"]}.svg" width="375" alt="{alt}"></a>\n'
+    section = f'\n## Fresh from the workshop\n\n<p align="center">\n{cards}</p>\n\n' if cards else "\n"
+    README.write_text(readme.split(START)[0] + START + section + END + readme.split(END)[1])
+
+
+# ---- Commands ----
+def redraw(state, total, weeks):
+    days = [d for w in weeks for d in w]
+    idle = next((i for i, d in enumerate(reversed(days)) if d), 99)
+    state["pet"]["xp"] = max(state["pet"]["xp"], total + 2 * state["pet"]["meals"])
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "city.svg").write_text(draw_city(total, weeks))
+    (OUT / "robot.svg").write_text(draw_pet(state["pet"], idle))
+    (OUT / "boss.svg").write_text(draw_boss(state))
+
+
+def update():
+    state = json.loads(STATE.read_text()) if STATE.exists() else new_state()
+    now, replies = int(time.time()), []
+    for number, title, user in open_moves():
+        if number in state["done"]:  # played before, but the reply failed
+            replies.append([number, "Your move already counted. Thanks for playing!"])
+            continue
+        replies.append([number, play(state, title, user, now)])
+        state["done"].append(number)
+    state["done"] = state["done"][-200:]
+    state["seen"] = {k: t for k, t in state["seen"].items() if now - t < COOLDOWN}
+    redraw(state, *commit_weeks())
+    update_repos()
+    STATE.write_text(json.dumps(state, indent=1) + "\n")
+    REPLIES.write_text(json.dumps(replies))
+    print(f"{len(replies)} moves played")
+
+
+def reply():
+    for number, message in json.loads(REPLIES.read_text()):
+        footer = f"\n\n[Back to the profile](https://github.com/{OWNER}#playground). The picture can take a few minutes to refresh."
+        api("POST", f"/repos/{REPO}/issues/{number}/comments", {"body": message + footer})
+        api("PATCH", f"/repos/{REPO}/issues/{number}", {"state": "closed", "state_reason": "completed"})
+
+
+if __name__ == "__main__":
+    {"update": update, "reply": reply}[sys.argv[1]]()

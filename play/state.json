@@ -1,0 +1,21 @@
+{
+ "boss": {
+  "n": 0,
+  "hp": 83,
+  "max": 100,
+  "fighters": [
+   "Vignex-tech"
+  ]
+ },
+ "wins": [],
+ "pet": {
+  "xp": 256,
+  "meals": 0,
+  "pats": 0,
+  "last": ""
+ },
+ "seen": {},
+ "done": [
+  1
+ ]
+}
