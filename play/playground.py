@@ -11,6 +11,7 @@ the topic "hide-from-profile" or one the README already links to. The card text 
   python play/playground.py reply    answer and close the issues handled by "update"
 """
 import calendar
+import datetime
 import html
 import json
 import math
@@ -67,10 +68,11 @@ def new_moves(done):
 
 def commit_weeks():
     query = ("query($u:String!){user(login:$u){contributionsCollection{contributionCalendar"
-             "{totalContributions weeks{contributionDays{contributionCount}}}}}}")
+             "{totalContributions weeks{contributionDays{contributionCount date}}}}}}")
     cal = api("POST", "/graphql", {"query": query, "variables": {"u": OWNER}})
     cal = cal["data"]["user"]["contributionsCollection"]["contributionCalendar"]
-    return cal["totalContributions"], [[d["contributionCount"] for d in w["contributionDays"]] for w in cal["weeks"]]
+    weeks = [w["contributionDays"] for w in cal["weeks"]]
+    return cal["totalContributions"], [[d["contributionCount"] for d in w] for w in weeks], datetime.date.fromisoformat(weeks[-1][-1]["date"])
 
 
 def new_repos(readme):
@@ -189,12 +191,12 @@ def patch_figure(pet, idle_days):
     return level, low, high, line, body, css
 
 
-def streak_card(days, total, pet, idle_days, weeks, phone=False):
+def streak_card(days, total, pet, idle_days, weeks, today, phone=False):
     """The streak, the last seven days, and a town where each week with commits is a building. Patch lives there."""
     current, longest = streaks(days)
     level, low, high, line, figure, css = patch_figure(pet, idle_days)
-    w, h, ground, x0, count, pitch = (420, 488, 430, 14, 12, 33) if phone else (846, 330, 284, 300, 16, 33.4)
-    weeks, rnd = weeks[-count:], random.Random(4)
+    w, h, ground, x0, count, pitch = (420, 506, 430, 14, 12, 33) if phone else (846, 348, 284, 300, 16, 33.4)
+    weeks, rnd, labels = weeks[-count:], random.Random(4), ""
     size, px, py = (1.12, 96, 196) if phone else (1.36, 138, ground)
     body = (f'<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#0b1030"/><stop offset=".62" stop-color="#2a1f55"/><stop offset="1" stop-color="#7a4166"/></linearGradient>'
             f'<clipPath id="c"><rect width="{w}" height="{h}" rx="18"/></clipPath></defs><g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="url(#s)"/>')
@@ -228,10 +230,19 @@ def streak_card(days, total, pet, idle_days, weeks, phone=False):
         if tall > 120:
             body += f'<path d="M{x + 14:.0f} {top:.0f}V{top - 14:.0f}" stroke="#4a5fa8" stroke-width="2"/><circle class="t" cx="{x + 14:.0f}" cy="{top - 15:.0f}" r="2.5" fill="{RED}"/>'
         body += "</g>"
+    month = ""
+    for i, week in enumerate(weeks):  # name each month under the first week that reaches it
+        later = sum(len(k) for k in weeks[i + 1:])
+        name = (today - datetime.timedelta(days=later)).strftime("%b")
+        if name != month:
+            labels += text(f"{x0 + i * pitch + 14:.0f}", ground + 17, name, 13, TXT if name == today.strftime("%b") else DIM, 700, "middle")
+        month = name
+    lane, as_of = ground + 20, f"As of {today.day} {today:%b %Y}"
     note = "Each building is a week, each lit window a day with commits." + (" Quiet weeks are parks." if not phone else "")
     body += (f'<rect y="{ground}" width="{w}" height="{h - ground}" fill="#0a0e22"/><path d="M0 {ground + 1}H{w}" stroke="#4a5fa8" stroke-width="2"/>'
-             f'<g class="car"><path d="M-44 {ground + 20}v-6q0 -3 3 -3h5l4 -6h13l5 6h4q4 0 4 4v5z" fill="{RED}"/><path d="M-30 {ground + 11}l3 -4h9l3 4z" fill="#bfe3ff"/><circle cx="-36" cy="{ground + 20}" r="3.5" fill="#333b5c"/><circle cx="-14" cy="{ground + 20}" r="3.5" fill="#333b5c"/><path d="M-5 {ground + 15}L24 {ground + 10}V{ground + 22}Z" fill="#fde68a" opacity=".45"/></g>'
-             + text(14 if phone else w - 14, h - 10, note, 12.5 if phone else 12, DIM, anchor="start" if phone else "end"))
+             f'<g class="car"><path d="M-44 {lane + 20}v-6q0 -3 3 -3h5l4 -6h13l5 6h4q4 0 4 4v5z" fill="{RED}"/><path d="M-30 {lane + 11}l3 -4h9l3 4z" fill="#bfe3ff"/><circle cx="-36" cy="{lane + 20}" r="3.5" fill="#333b5c"/><circle cx="-14" cy="{lane + 20}" r="3.5" fill="#333b5c"/><path d="M-5 {lane + 15}L24 {lane + 10}V{lane + 22}Z" fill="#fde68a" opacity=".45"/></g>'
+             + labels + (text(200, 250, as_of, 13, DIM) if phone else text(20, h - 9, as_of, 12, DIM))
+             + text(14 if phone else w - 14, h - 9, note, 12.5 if phone else 12, DIM, anchor="start" if phone else "end"))
     # Patch
     if phone:
         body += f'<ellipse cx="{px}" cy="{py + 2}" rx="44" ry="5" fill="#0a0e22" opacity=".6"/>'
@@ -364,13 +375,13 @@ def update_repos():
 
 
 # ---- Commands ----
-def redraw(state, total, weeks):
+def redraw(state, total, weeks, today):
     days = [d for w in weeks for d in w]
     idle = next((i for i, d in enumerate(reversed(days)) if d), 99)
     state["pet"]["xp"] = max(state["pet"]["xp"], total + 2 * state["pet"]["meals"])
     OUT.mkdir(parents=True, exist_ok=True)
     for name, phone in (("city", False), ("city-phone", True)):
-        (OUT / f"{name}.svg").write_text(streak_card(days, total, state["pet"], idle, weeks, phone))
+        (OUT / f"{name}.svg").write_text(streak_card(days, total, state["pet"], idle, weeks, today, phone))
     (OUT / "boss.svg").write_text(draw_boss(state))
 
 
