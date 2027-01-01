@@ -1,7 +1,7 @@
 {
  "boss": {
   "n": 0,
-  "hp": 83,
+  "hp": 59,
   "max": 100,
   "fighters": [
    "Vignex-tech"
@@ -9,16 +9,19 @@
  },
  "wins": [],
  "pet": {
-  "xp": 264,
+  "xp": 265,
   "meals": 0,
   "pats": 1,
   "last": "Vignex-tech"
  },
  "seen": {
-  "pet:Vignex-tech": 1798795155
+  "pet:Vignex-tech": 1798795155,
+  "boss:Vignex-tech": 1798795128
  },
  "done": [
   1,
-  4
+  4,
+  2,
+  3
  ]
 }
