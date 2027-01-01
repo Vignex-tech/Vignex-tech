@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CodeMon demo by Vignesh</title>
+<meta name="description" content="A short playable demo of CodeMon, an RPG about AI and Python.">
+<link rel="icon" href="sprites/prism.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="CodeMon demo game"></canvas>
+
+<div id="hud" hidden>
+  <span id="hearts"></span><span id="prisms"></span><span id="goal"></span>
+</div>
+<div id="corner">
+  <button id="mute" type="button" aria-pressed="false">Sound on</button>
+  <a href="https://playground.google/g/rYqR4o" target="_blank" rel="noopener">Full game</a>
+</div>
+
+<section id="title" class="panel center">
+  <p class="tag">Playable demo</p>
+  <h1>CodeMon</h1>
+  <p>Warden Overfit has locked the ML Plant. Find 3 Neural Prisms, dodge the wisps and take him down.</p>
+  <button id="start" class="big" type="button">Start</button>
+  <p class="small keys">Move: arrows or WASD. Talk and open: E or Space.</p>
+  <p class="small touch">Use the pad to move and ACT to talk.</p>
+</section>
+
+<section id="dialog" class="panel bottom" hidden>
+  <b id="who"></b><p id="line"></p><span class="small">Tap, E or Space</span>
+</section>
+
+<div id="bars" hidden>
+  <div class="bar"><b>Sproutbit</b><i><u id="hpYou"></u></i></div>
+  <div class="bar"><b>Warden Overfit</b><i><u id="hpBoss"></u></i></div>
+</div>
+<section id="battle" class="panel bottom" hidden>
+  <p id="q" aria-live="polite"></p><pre id="code" hidden></pre><div id="answers"></div>
+</section>
+
+<section id="end" class="panel center" hidden>
+  <h1 id="endTitle"></h1><p id="endText"></p>
+  <a id="cta" class="big" href="https://playground.google/g/rYqR4o" target="_blank" rel="noopener">Play the full CodeMon</a>
+  <p id="ctaNote" class="small">Free in your browser on Google Playground. It needs a Google sign-in.</p>
+  <button id="again" type="button"></button>
+  <a class="plain" href="https://github.com/Vignex-tech">Back to Vignesh's GitHub</a>
+</section>
+
+<div id="pad" hidden>
+  <button data-k="up" aria-label="Up">▲</button><button data-k="left" aria-label="Left">◀</button>
+  <button data-k="right" aria-label="Right">▶</button><button data-k="down" aria-label="Down">▼</button>
+</div>
+<button id="act" type="button" hidden>ACT</button>
+<script src="game.js"></script>
+</body>
+</html>
