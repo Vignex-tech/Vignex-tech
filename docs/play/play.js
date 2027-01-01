@@ -65,7 +65,7 @@ function mood(cls, ms) { const bot = $("patch"); bot.classList.remove("happy", "
 function pat() {
   const now = Date.now(); pats = pats.filter((t) => now - t < 3000).concat(now);
   if (pats.length >= 7) { pats = []; mood("dizzy", 2200); play($("patch"), "spin", 1000); $("petSays").textContent = "Whoa. Too many pats. Rebooting..."; return; }
-  add("petStage", "rub", "👋"); mood("happy", 1600); play($("patch"), "wave", 1500);
+  add("petStage", "rub", "👋"); mood("happy", 1600); play($("patch"), "wave", 1500); play($("bot"), "squish", 960);
   for (let i = 0; i < 4; i++) setTimeout(() => add("petStage", "pop", pick(["💙", "💜", "✨"]), { left: roll(30, 70) + "%", top: "40%", "--x": roll(-50, 50) + "px" }), i * 110);
   $("petSays").textContent = pick(PATS); offer("petSave", "pat");
 }

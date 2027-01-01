@@ -201,30 +201,35 @@ def draw_pet(pet, idle_days):
     part = (pet["xp"] - low) / (high - low)
     mood, line = (("happy", "Full of fresh commits.") if idle_days <= 2 else ("sleepy", "Waiting for the next commit.")
                   if idle_days <= 6 else ("hungry", "No commits lately. Please feed me."))
-    eyes = {"happy": '<path d="M183 70q8 -12 16 0M221 70q8 -12 16 0" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>',
-            "sleepy": '<path d="M183 68H199M221 68H237" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>',
-            "hungry": '<circle cx="191" cy="67" r="7" fill="#22d3ee"/><circle cx="229" cy="67" r="7" fill="#22d3ee"/>'}[mood]
-    jet = (f'<g class="j"><path d="M180 133L186 152L192 133Z" fill="{GOLD}"/><path d="M228 133L234 152L240 133Z" fill="{GOLD}"/></g>' if level >= 5 else
-           '<rect x="184" y="132" width="16" height="10" rx="3" fill="#7f93bd"/><rect x="220" y="132" width="16" height="10" rx="3" fill="#7f93bd"/>')
-    crown = f'<path d="M190 38L194 22L204 32L210 18L216 32L226 22L230 38Z" fill="{GOLD}"/>' if level >= 10 else f'<path d="M210 40V24" stroke="#7f93bd" stroke-width="4"/><circle class="a" cx="210" cy="20" r="6" fill="{RED}"/>'
+    shiny = "".join(f'<ellipse cx="{x}" cy="70" rx="11" ry="13" fill="{CYAN}"/><circle cx="{x + 4}" cy="64" r="4.5" fill="#fff"/><circle cx="{x - 4}" cy="76" r="2.2" fill="#fff"/>' for x in (186, 234))
+    smile = f'<path d="M203 84q3.5 5 7 0q3.5 5 7 0" fill="none" stroke="{CYAN}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+    face = {"happy": f'<g class="o"><g class="e">{shiny}</g>{smile}</g><g class="y"><path d="M175 74q11 -16 22 0M223 74q11 -16 22 0" fill="none" stroke="{CYAN}" stroke-width="5" stroke-linecap="round"/><path d="M202 82H218Q217 93 210 93Q203 93 202 82Z" fill="#fb7185"/></g>',
+            "sleepy": f'<path d="M176 70q10 9 20 0M224 70q10 9 20 0" fill="none" stroke="{CYAN}" stroke-width="4.5" stroke-linecap="round"/><ellipse class="h" cx="210" cy="86" rx="4" ry="5" fill="{CYAN}"/>' + "".join(f'<g class="z" style="animation-delay:-{i * 1.3:.1f}s">{text(268, 40, "z", 15 + i * 3, DIM, 700)}</g>' for i in range(3)),
+            "hungry": f'<g class="e">{shiny}</g><path d="M203 89q7 -7 14 0" fill="none" stroke="{CYAN}" stroke-width="3" stroke-linecap="round"/><path class="tear" d="M247 78q5 7 0 10q-5 -3 0 -10Z" fill="#93c5fd"/>'}[mood]
+    jet = (f'<g class="j"><path d="M191 137L197 153L203 137Z" fill="{GOLD}"/><path d="M217 137L223 153L229 137Z" fill="{GOLD}"/></g>' if level >= 5 else
+           '<ellipse cx="198" cy="140" rx="9" ry="6" fill="#8fa3cc"/><ellipse cx="222" cy="140" rx="9" ry="6" fill="#8fa3cc"/>')
+    crown = (f'<path d="M190 36L194 19L204 29L210 15L216 29L226 19L230 36Z" fill="{GOLD}"/>' if level >= 10 else
+             '<path d="M210 36q-5 -8 0 -14" fill="none" stroke="#8fa3cc" stroke-width="4" stroke-linecap="round"/><path class="a" d="M210 25l-7.5 -7.5a4.6 4.6 0 0 1 7.5 -5.5a4.6 4.6 0 0 1 7.5 5.5Z" fill="#fb7185"/>')
     last = f'Last visitor: {pet["last"]}' if pet["last"] else "No visitors yet. Say hi!"
     body = (f'<rect x="1.5" y="1.5" width="417" height="271" rx="15" fill="{BG}" stroke="{CYAN}" stroke-width="2"/>'
             f'<path d="M3 160V17A14 14 0 0 1 17 3H403A14 14 0 0 1 417 17V160Z" fill="#0d2138"/><ellipse cx="210" cy="152" rx="46" ry="5" fill="#050b16"/>'
-            f'<g class="f">{jet}{crown}<path class="arm" d="M172 108q-20 4 -22 -18" fill="none" stroke="#7f93bd" stroke-width="8" stroke-linecap="round"/>'
-            f'<path d="M248 108q16 4 18 18" fill="none" stroke="#7f93bd" stroke-width="8" stroke-linecap="round"/><rect x="176" y="98" width="68" height="36" rx="10" fill="#c9d6f2"/>'
-            f'<path class="h" d="M210 124l-9 -9a5.5 5.5 0 0 1 9 -7a5.5 5.5 0 0 1 9 7Z" fill="{RED}"/><rect x="164" y="38" width="92" height="58" rx="16" fill="#e6edfb"/>'
-            f'<rect x="173" y="48" width="74" height="38" rx="11" fill="{BG}"/><g class="e">{eyes}</g></g>'
+            f'<g class="f">{jet}{crown}<ellipse class="arm" cx="180" cy="116" rx="7" ry="12" fill="#b9c8ea" transform="rotate(38 180 116)"/><ellipse cx="240" cy="116" rx="7" ry="12" fill="#b9c8ea" transform="rotate(-38 240 116)"/>'
+            f'<rect x="185" y="98" width="50" height="43" rx="20" fill="#d3def5"/><path class="h" d="M210 129l-8 -8a5 5 0 0 1 8 -6a5 5 0 0 1 8 6Z" fill="#fb7185"/>'
+            f'<rect x="140" y="56" width="18" height="30" rx="9" fill="#8fa3cc"/><rect x="262" y="56" width="18" height="30" rx="9" fill="#8fa3cc"/><rect x="149" y="34" width="122" height="74" rx="35" fill="#eef3ff"/><path d="M172 42q12 -5 28 -4" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+            f'<rect x="160" y="45" width="100" height="53" rx="26" fill="{BG}"/><ellipse cx="173" cy="88" rx="7" ry="4" fill="#fb7185" opacity=".75"/><ellipse cx="247" cy="88" rx="7" ry="4" fill="#fb7185" opacity=".75"/>{face}</g>'
             + "".join(f'<g class="c" style="animation-delay:-{i * 1.3:.1f}s"><rect x="{x}" y="6" width="10" height="10" rx="2" fill="{GREEN}"/></g>' for i, x in enumerate((60, 110, 300, 350)))
             + f'<path d="M2 160H418" stroke="{LINE}"/>' + f'<g class="tap"><rect x="306" y="14" width="98" height="26" rx="13" fill="{GOLD}"/>' + text(355, 31, "👋 PAT ME", 12, BG, 800, "middle") + "</g>" + text(18, 190, "Patch, the robot", 19, TXT, 700) + text(402, 190, f"Level {level}", 14, CYAN, 700, "end")
             + text(18, 214, f"I eat Vignesh's commits. {line}", 14, DIM)
             + f'<rect x="18" y="226" width="384" height="9" rx="4.5" fill="#1b2947"/><rect class="x" x="18" y="226" width="{max(9, 384 * part):.0f}" height="9" rx="4.5" fill="{CYAN}"/>'
             + text(18, 257, f'{pet["xp"]} / {high} XP', 11.5, CYAN, font=MONO) + text(402, 257, last, 11.5, DIM, anchor="end", font=MONO))
-    css = (".tap{animation:tap 1.4s ease-in-out infinite alternate}@keyframes tap{to{opacity:.7}}.f{animation:f 3s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-7px)}}.e{transform-origin:210px 67px;animation:e 4s infinite}"
-           "@keyframes e{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}.a{animation:a 1.2s infinite}@keyframes a{50%{opacity:.3}}"
-           ".arm{transform-origin:172px 108px;animation:m .5s ease-in-out infinite alternate}@keyframes m{to{transform:rotate(-16deg)}}"
+    css = (".tap{animation:tap 1.4s ease-in-out infinite alternate}@keyframes tap{to{opacity:.7}}.f{animation:f 3s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-7px)}}.e{transform-origin:210px 70px;animation:e 4s infinite}"
+           "@keyframes e{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}.a{transform-origin:210px 20px;animation:a 1.2s infinite}@keyframes a{50%{transform:scale(1.25)}}"
+           ".arm{transform-origin:185px 108px;animation:m .45s ease-in-out infinite alternate}@keyframes m{from{transform:translate(-9px,6px) rotate(35deg)}to{transform:translate(-15px,4px) rotate(85deg)}}"
            ".c{animation:c 5.2s linear infinite}@keyframes c{0%{transform:none;opacity:0}15%{opacity:.9}100%{transform:translateY(145px) rotate(0);opacity:0}}"
-           ".h{transform-origin:210px 114px;animation:h 1s infinite}@keyframes h{30%{transform:scale(1.2)}}.j{transform-origin:0 133px;animation:j .2s infinite alternate}@keyframes j{to{transform:scaleY(.7)}}"
+           ".o{animation:o 7s infinite}@keyframes o{0%,68%,92%,100%{opacity:1}70%,90%{opacity:0}}.y{animation:y 7s infinite}@keyframes y{0%,68%,92%,100%{opacity:0}70%,90%{opacity:1}}.z{animation:z 3.9s linear infinite}@keyframes z{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translate(16px,-26px)}}.tear{animation:tr 2.4s ease-in infinite}@keyframes tr{70%{opacity:1}100%{opacity:0;transform:translateY(14px)}}"
+           ".h{transform-box:fill-box;transform-origin:center;animation:h 1s infinite}@keyframes h{30%{transform:scale(1.2)}}.j{transform-origin:0 137px;animation:j .2s infinite alternate}@keyframes j{to{transform:scaleY(.7)}}"
            ".x{transform-origin:18px 0;animation:x 1.2s ease-out}@keyframes x{from{transform:scaleX(0)}}")
+    css += "@media(prefers-reduced-motion:reduce){.y{display:none}}"
     return svg(420, 274, f"Patch the robot, level {level}, {mood}", css, body)
 
 
