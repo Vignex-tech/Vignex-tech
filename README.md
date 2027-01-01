@@ -65,4 +65,4 @@ Also: an [installable progress tracker](https://github.com/Vignex-tech/my_progre
 
 <br>
 
-<p align="center"><b>This page is the worst it will ever be.</b><br>Come back next year.</p>
+<p align="center"><b>I'm just warming up.</b><br>Come back soon, there will be something new to press.</p>
