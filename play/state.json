@@ -9,15 +9,12 @@
  },
  "wins": [],
  "pet": {
-  "xp": 265,
+  "xp": 267,
   "meals": 0,
   "pats": 1,
   "last": "Vignex-tech"
  },
- "seen": {
-  "pet:Vignex-tech": 1798795155,
-  "boss:Vignex-tech": 1798795128
- },
+ "seen": {},
  "done": [
   1,
   4,
