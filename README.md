@@ -13,12 +13,10 @@ You're allowed to press everything.
 
 <p align="center">
 <a href="https://vignex-tech.github.io/Vignex-tech/"><img src="assets/cards/codemon.svg" width="375" alt="CodeMon, a small RPG about AI and Python. Click to play."></a>
-<a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><img src="assets/play/robot.svg" width="375" alt="Patch, a robot that grows when I commit"></a>
+<a href="https://vignex-tech.github.io/Vignex-tech/play/"><img src="assets/play/boss.svg" width="375" alt="The community boss. Every visitor shares one health bar. Click to fight."></a>
 </p>
 
-<p align="center"><b>CodeMon:</b> <a href="https://vignex-tech.github.io/Vignex-tech/"><b>▶ Play the demo</b></a> · <a href="https://playground.google/g/rYqR4o">Full game</a> &nbsp;&nbsp;|&nbsp;&nbsp; <b>Patch:</b> <a href="https://vignex-tech.github.io/Vignex-tech/play/#feed"><b>🔋 Feed</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><b>👋 Pat</b></a></p>
-
-<a href="https://vignex-tech.github.io/Vignex-tech/play/"><img src="assets/play/boss.svg" width="100%" alt="The community boss. Every visitor shares one health bar."></a>
+<p align="center"><b>CodeMon:</b> <a href="https://vignex-tech.github.io/Vignex-tech/"><b>▶ Play the demo</b></a> · <a href="https://playground.google/g/rYqR4o">Full game</a></p>
 
 <p align="center"><b>Attack:</b> <a href="https://vignex-tech.github.io/Vignex-tech/play/#test"><b>🧪 Write a test</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#refactor"><b>🧹 Refactor</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#restart"><b>🔌 Turn it off and on</b></a></p>
 
@@ -26,9 +24,11 @@ You're allowed to press everything.
 
 ## Commit streak
 
-The plan is simple: keep the lights on.
+The plan is simple: keep the lights on, and keep Patch fed.
 
-<img src="assets/play/city.svg" width="100%" alt="My commit streak and contributions, drawn as a city: each building is a week, each lit window is a day with commits">
+<a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><picture><source media="(max-width: 600px)" srcset="assets/play/city-phone.svg"><img src="assets/play/city.svg" width="100%" alt="My commit streak, drawn as a town: each building is a week, each lit window a day with commits. Patch, a robot that grows when I commit, lives there."></picture></a>
+
+<p align="center"><b>Patch:</b> <a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><b>👋 Pat</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#feed"><b>🔋 Feed</b></a></p>
 
 <!-- new-repos:start -->
 <!-- new-repos:end -->

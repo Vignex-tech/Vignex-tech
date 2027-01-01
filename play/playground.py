@@ -159,48 +159,12 @@ def streaks(days):
     return current, longest
 
 
-def draw_city(total, weeks):
-    current, longest = streaks([d for w in weeks for d in w])
-    weeks = weeks[-30:]
-    top = max(1, max(sum(w) for w in weeks))
-    rnd = random.Random(4)
-    body = ('<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#0b1030"/><stop offset=".7" stop-color="#2a1f55"/>'
-            '<stop offset="1" stop-color="#6b3a5e"/></linearGradient><clipPath id="c"><rect width="846" height="270" rx="18"/></clipPath></defs>'
-            '<g clip-path="url(#c)"><rect width="846" height="270" fill="url(#s)"/>')
-    for _ in range(50):
-        body += (f'<rect class="t" style="animation-delay:-{rnd.random() * 4:.1f}s" x="{rnd.randint(0, 846)}" '
-                 f'y="{rnd.randint(0, 110)}" width="2" height="2" fill="#fff"/>')
-    body += '<circle cx="770" cy="48" r="22" fill="#fdf3c8"/><circle cx="761" cy="42" r="19" fill="#131338"/>'
-    for i, week in enumerate(weeks):
-        x, h = 18 + i * 27, 26 + 112 * math.sqrt(sum(week) / top)
-        body += f'<g class="b" style="animation-delay:{i * .04:.2f}s"><rect x="{x}" y="{252 - h:.0f}" width="24" height="{h:.0f}" fill="#101a3a" stroke="#2b3d70"/>'
-        lit = [d for d in week if d]
-        slots = [(x + 4 + c * 10, 252 - h + 7 + r * 12) for r in range(int((h - 10) // 12)) for c in range(2)]
-        chosen = set(rnd.sample(range(len(slots)), min(len(lit), len(slots))))
-        for k, (wx, wy) in enumerate(slots):
-            on = k in chosen
-            cls = f'class="w" style="animation-delay:-{rnd.random() * 9:.1f}s" ' if on else ""
-            body += f'<rect {cls}x="{wx}" y="{wy:.0f}" width="6" height="7" fill="{GOLD if on else "#1c2a55"}"/>'
-        body += "</g>"
-    body += (f'<rect y="252" width="846" height="18" fill="#070b18"/><g class="car"><rect x="-30" y="256" width="18" height="6" rx="2" fill="{RED}"/>'
-             f'<path d="M-12 258L14 254V264L-12 261Z" fill="#fde68a" opacity=".5"/></g>'
-             + f'<g class="f"><path d="M44 22C50 36 64 42 62 58C61 70 53 76 44 76C35 76 26 70 26 58C26 50 32 46 34 38C38 42 40 44 40 48C45 42 46 32 44 22Z" fill="#fb923c"/>'
-             f'<path d="M45 48C48 55 54 58 53 65C52 71 49 74 44 74C39 74 35 71 35 65C35 60 39 58 40 54C43 56 45 54 45 48Z" fill="{GOLD}"/></g>'
-             + "".join(text(x, 52, f"{n:,}", 30, color, 800) + text(x, 73, label, 13, DIM) for x, n, color, label in (
-                 (76, current, "#fb923c", "day streak"), (196, longest, GOLD, "longest streak"), (336, total, TXT, "contributions this year")))
-             + text(24, 98, "Each building is a week. Each lit window is a day with commits.", 12, DIM) + "</g>")
-    css = (".t{animation:t 4s infinite}@keyframes t{50%{opacity:.15}}.b{transform-origin:0 252px;animation:b .7s ease-out both}"
-           "@keyframes b{from{transform:scaleY(0)}}.w{animation:w 9s infinite}@keyframes w{0%,92%,100%{opacity:1}95%{opacity:.25}}"
-           ".f{transform-origin:44px 76px;animation:f .9s ease-in-out infinite alternate}@keyframes f{from{transform:scale(1,.93)}to{transform:scale(.95,1.06) rotate(2deg)}}.car{animation:c 11s linear infinite}@keyframes c{to{transform:translateX(900px)}}")
-    return svg(846, 270, f"{current} day streak, longest {longest}, {total} contributions in the last year", css, body)
-
-
-def draw_pet(pet, idle_days):
+def patch_figure(pet, idle_days):
+    """Patch himself, drawn around x 140 to 280 and y 10 to 153. Returns level, XP goals, mood line, picture and CSS."""
     level = int(math.sqrt(pet["xp"] / 10)) + 1
     low, high = 10 * (level - 1) ** 2, 10 * level ** 2
-    part = (pet["xp"] - low) / (high - low)
-    mood, line = (("happy", "Full of fresh commits.") if idle_days <= 2 else ("sleepy", "Waiting for the next commit.")
-                  if idle_days <= 6 else ("hungry", "No commits lately. Please feed me."))
+    mood, line = (("happy", "Full of fresh commits!") if idle_days <= 2 else ("sleepy", "Waiting for a commit...")
+                  if idle_days <= 6 else ("hungry", "So hungry. Please feed me."))
     shiny = "".join(f'<ellipse cx="{x}" cy="70" rx="11" ry="13" fill="{CYAN}"/><circle cx="{x + 4}" cy="64" r="4.5" fill="#fff"/><circle cx="{x - 4}" cy="76" r="2.2" fill="#fff"/>' for x in (186, 234))
     smile = f'<path d="M203 84q3.5 5 7 0q3.5 5 7 0" fill="none" stroke="{CYAN}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
     face = {"happy": f'<g class="o"><g class="e">{shiny}</g>{smile}</g><g class="y"><path d="M175 74q11 -16 22 0M223 74q11 -16 22 0" fill="none" stroke="{CYAN}" stroke-width="5" stroke-linecap="round"/><path d="M202 82H218Q217 93 210 93Q203 93 202 82Z" fill="#fb7185"/></g>',
@@ -210,18 +174,10 @@ def draw_pet(pet, idle_days):
            '<ellipse cx="198" cy="140" rx="9" ry="6" fill="#8fa3cc"/><ellipse cx="222" cy="140" rx="9" ry="6" fill="#8fa3cc"/>')
     crown = (f'<path d="M190 36L194 19L204 29L210 15L216 29L226 19L230 36Z" fill="{GOLD}"/>' if level >= 10 else
              '<path d="M210 36q-5 -8 0 -14" fill="none" stroke="#8fa3cc" stroke-width="4" stroke-linecap="round"/><path class="a" d="M210 25l-7.5 -7.5a4.6 4.6 0 0 1 7.5 -5.5a4.6 4.6 0 0 1 7.5 5.5Z" fill="#fb7185"/>')
-    last = f'Last visitor: {pet["last"]}' if pet["last"] else "No visitors yet. Say hi!"
-    body = (f'<rect x="1.5" y="1.5" width="417" height="271" rx="15" fill="{BG}" stroke="{CYAN}" stroke-width="2"/>'
-            f'<path d="M3 160V17A14 14 0 0 1 17 3H403A14 14 0 0 1 417 17V160Z" fill="#0d2138"/><ellipse cx="210" cy="152" rx="46" ry="5" fill="#050b16"/>'
-            f'<g class="f">{jet}{crown}<ellipse class="arm" cx="180" cy="116" rx="7" ry="12" fill="#b9c8ea" transform="rotate(38 180 116)"/><ellipse cx="240" cy="116" rx="7" ry="12" fill="#b9c8ea" transform="rotate(-38 240 116)"/>'
+    body = (f'<g class="f">{jet}{crown}<ellipse class="arm" cx="180" cy="116" rx="7" ry="12" fill="#b9c8ea" transform="rotate(38 180 116)"/><ellipse cx="240" cy="116" rx="7" ry="12" fill="#b9c8ea" transform="rotate(-38 240 116)"/>'
             f'<rect x="185" y="98" width="50" height="43" rx="20" fill="#d3def5"/><path class="h" d="M210 129l-8 -8a5 5 0 0 1 8 -6a5 5 0 0 1 8 6Z" fill="#fb7185"/>'
             f'<rect x="140" y="56" width="18" height="30" rx="9" fill="#8fa3cc"/><rect x="262" y="56" width="18" height="30" rx="9" fill="#8fa3cc"/><rect x="149" y="34" width="122" height="74" rx="35" fill="#eef3ff"/><path d="M172 42q12 -5 28 -4" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
-            f'<rect x="160" y="45" width="100" height="53" rx="26" fill="{BG}"/><ellipse cx="173" cy="88" rx="7" ry="4" fill="#fb7185" opacity=".75"/><ellipse cx="247" cy="88" rx="7" ry="4" fill="#fb7185" opacity=".75"/>{face}</g>'
-            + "".join(f'<g class="c" style="animation-delay:-{i * 1.3:.1f}s"><rect x="{x}" y="6" width="10" height="10" rx="2" fill="{GREEN}"/></g>' for i, x in enumerate((60, 110, 300, 350)))
-            + f'<path d="M2 160H418" stroke="{LINE}"/>' + f'<g class="tap"><rect x="306" y="14" width="98" height="26" rx="13" fill="{GOLD}"/>' + text(355, 31, "👋 PAT ME", 12, BG, 800, "middle") + "</g>" + text(18, 190, "Patch, the robot", 19, TXT, 700) + text(402, 190, f"Level {level}", 14, CYAN, 700, "end")
-            + text(18, 214, f"I eat Vignesh's commits. {line}", 14, DIM)
-            + f'<rect x="18" y="226" width="384" height="9" rx="4.5" fill="#1b2947"/><rect class="x" x="18" y="226" width="{max(9, 384 * part):.0f}" height="9" rx="4.5" fill="{CYAN}"/>'
-            + text(18, 257, f'{pet["xp"]} / {high} XP', 11.5, CYAN, font=MONO) + text(402, 257, last, 11.5, DIM, anchor="end", font=MONO))
+            f'<rect x="160" y="45" width="100" height="53" rx="26" fill="{BG}"/><ellipse cx="173" cy="88" rx="7" ry="4" fill="#fb7185" opacity=".75"/><ellipse cx="247" cy="88" rx="7" ry="4" fill="#fb7185" opacity=".75"/>{face}</g>')
     css = (".tap{animation:tap 1.4s ease-in-out infinite alternate}@keyframes tap{to{opacity:.7}}.f{animation:f 3s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-7px)}}.e{transform-origin:210px 70px;animation:e 4s infinite}"
            "@keyframes e{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}.a{transform-origin:210px 20px;animation:a 1.2s infinite}@keyframes a{50%{transform:scale(1.25)}}"
            ".arm{transform-origin:185px 108px;animation:m .45s ease-in-out infinite alternate}@keyframes m{from{transform:translate(-9px,6px) rotate(35deg)}to{transform:translate(-15px,4px) rotate(85deg)}}"
@@ -230,7 +186,90 @@ def draw_pet(pet, idle_days):
            ".h{transform-box:fill-box;transform-origin:center;animation:h 1s infinite}@keyframes h{30%{transform:scale(1.2)}}.j{transform-origin:0 137px;animation:j .2s infinite alternate}@keyframes j{to{transform:scaleY(.7)}}"
            ".x{transform-origin:18px 0;animation:x 1.2s ease-out}@keyframes x{from{transform:scaleX(0)}}")
     css += "@media(prefers-reduced-motion:reduce){.y{display:none}}"
-    return svg(420, 274, f"Patch the robot, level {level}, {mood}", css, body)
+    return level, low, high, line, body, css
+
+
+def streak_card(days, total, pet, idle_days, weeks, phone=False):
+    """The streak, the last seven days, and a town where each week with commits is a building. Patch lives there."""
+    current, longest = streaks(days)
+    level, low, high, line, figure, css = patch_figure(pet, idle_days)
+    w, h, ground, x0, count, pitch = (420, 488, 430, 14, 12, 33) if phone else (846, 330, 284, 300, 16, 33.4)
+    weeks, rnd = weeks[-count:], random.Random(4)
+    size, px, py = (1.12, 96, 196) if phone else (1.36, 138, ground)
+    body = (f'<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#0b1030"/><stop offset=".62" stop-color="#2a1f55"/><stop offset="1" stop-color="#7a4166"/></linearGradient>'
+            f'<clipPath id="c"><rect width="{w}" height="{h}" rx="18"/></clipPath></defs><g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="url(#s)"/>')
+    for _ in range(46):
+        body += f'<rect class="t" style="animation-delay:-{rnd.random() * 4:.1f}s" x="{rnd.randint(0, w)}" y="{rnd.randint(0, int(ground * .6))}" width="2" height="2" fill="#fff"/>'
+    body += f'<circle cx="{px}" cy="{py - 92 * size:.0f}" r="{84 * size:.0f}" fill="#fdf3c8" opacity=".1"/><circle cx="{px}" cy="{py - 92 * size:.0f}" r="{68 * size:.0f}" fill="#fdf3c8" opacity=".1"/>'
+    # the town
+    far = "".join(f'<rect x="{x}" y="{ground - t}" width="30" height="{t}"/>' for x, t in ((x, rnd.randint(24, 74)) for x in range(0 if phone else 262, w, 30)))
+    body += f'<g fill="#3a2a63" opacity=".55">{far}</g>'
+    for i, week in enumerate(weeks):
+        x, lit, delay = x0 + i * pitch, sum(1 for d in week if d), f"{i * .05:.2f}"
+        if not lit:  # a quiet week is a park
+            kind = rnd.randint(0, 2)
+            body += f'<g class="b" style="transform-origin:0 {ground}px;animation-delay:{delay}s">'
+            if kind == 0:
+                body += f'<rect x="{x + 12:.0f}" y="{ground - 16}" width="4" height="16" fill="#5b3f4f"/><circle cx="{x + 14:.0f}" cy="{ground - 24}" r="12" fill="#2f7d6b"/><circle cx="{x + 10:.0f}" cy="{ground - 28}" r="5" fill="#46a088"/>'
+            elif kind == 1:
+                body += f'<path d="M{x + 2:.0f} {ground - 6}L{x + 13:.0f} {ground - 38}L{x + 24:.0f} {ground - 6}Z" fill="#2a6f66"/><rect x="{x + 11:.0f}" y="{ground - 6}" width="4" height="6" fill="#5b3f4f"/>'
+            else:
+                body += f'<path d="M{x + 5:.0f} {ground}V{ground - 26}H{x + 12:.0f}" fill="none" stroke="#7f8fc0" stroke-width="2.5"/><circle cx="{x + 13:.0f}" cy="{ground - 23}" r="9" fill="{GOLD}" opacity=".25"/><circle cx="{x + 13:.0f}" cy="{ground - 23}" r="3.5" fill="{GOLD}"/><circle cx="{x + 21:.0f}" cy="{ground - 5}" r="7" fill="#2f7d6b"/>'
+            body += "</g>"
+            continue
+        floors = (lit + 1) // 2
+        tall = max(22 + floors * 17, min(140, 30 + 21 * math.log2(1 + sum(week))))
+        top, gap, now = ground - tall, (tall - 20) / floors, i == len(weeks) - 1
+        body += (f'<g class="b" style="transform-origin:0 {ground}px;animation-delay:{delay}s"><rect x="{x:.0f}" y="{top:.0f}" width="28" height="{tall:.0f}" rx="2" fill="{"#31468c" if now else "#22316b"}"/><rect x="{x:.0f}" y="{top:.0f}" width="28" height="5" rx="2" fill="{CYAN if now else "#4a5fa8"}"/>'
+                 f'<rect x="{x + 10:.0f}" y="{ground - 10}" width="8" height="10" rx="1" fill="#0c1230"/>')
+        for k in range(lit):  # one lit window for each day with commits
+            wx, wy = x + (5 if k % 2 == 0 else 16), top + 11 + (k // 2) * gap
+            body += f'<rect class="w" style="animation-delay:-{rnd.random() * 9:.1f}s" x="{wx:.0f}" y="{wy:.0f}" width="7" height="{min(11, gap - 5):.0f}" rx="1" fill="{GOLD}"/>'
+        if tall > 120:
+            body += f'<path d="M{x + 14:.0f} {top:.0f}V{top - 14:.0f}" stroke="#4a5fa8" stroke-width="2"/><circle class="t" cx="{x + 14:.0f}" cy="{top - 15:.0f}" r="2.5" fill="{RED}"/>'
+        body += "</g>"
+    note = "Each building is a week, each lit window a day with commits." + (" Quiet weeks are parks." if not phone else "")
+    body += (f'<rect y="{ground}" width="{w}" height="{h - ground}" fill="#0a0e22"/><path d="M0 {ground + 1}H{w}" stroke="#4a5fa8" stroke-width="2"/>'
+             f'<g class="car"><path d="M-44 {ground + 20}v-6q0 -3 3 -3h5l4 -6h13l5 6h4q4 0 4 4v5z" fill="{RED}"/><path d="M-30 {ground + 11}l3 -4h9l3 4z" fill="#bfe3ff"/><circle cx="-36" cy="{ground + 20}" r="3.5" fill="#333b5c"/><circle cx="-14" cy="{ground + 20}" r="3.5" fill="#333b5c"/><path d="M-5 {ground + 15}L24 {ground + 10}V{ground + 22}Z" fill="#fde68a" opacity=".45"/></g>'
+             + text(14 if phone else w - 14, h - 10, note, 12.5 if phone else 12, DIM, anchor="start" if phone else "end"))
+    # Patch
+    if phone:
+        body += f'<ellipse cx="{px}" cy="{py + 2}" rx="44" ry="5" fill="#0a0e22" opacity=".6"/>'
+    body += f'<g transform="translate({px - 210 * size:.1f} {py - 155 * size:.1f}) scale({size})">{figure}</g>'
+    bar = 168 if phone else 226
+    bx, by = (14, 222) if phone else (20, 26)
+    part = max(.05, (pet["xp"] - low) / (high - low))
+    body += (text(bx, by, "Patch", 19, TXT, 800) + text(bx + bar, by, f"Level {level}", 14, CYAN, 700, "end")
+             + f'<rect x="{bx}" y="{by + 9}" width="{bar}" height="9" rx="4.5" fill="#141b3d"/><rect class="x" style="transform-origin:{bx}px 0" x="{bx}" y="{by + 9}" width="{bar * part:.0f}" height="9" rx="4.5" fill="{CYAN}"/>'
+             + text(bx, by + 36, line if phone else f"Eats commits. {line}", 13, DIM))
+    # streak
+    fx, fy = (196, 20) if phone else (300, 14)
+    fire = ('<path d="M44 22C50 36 64 42 62 58C61 70 53 76 44 76C35 76 26 70 26 58C26 50 32 46 34 38C38 42 40 44 40 48C45 42 46 32 44 22Z" fill="#fb923c"/>'
+            f'<path d="M45 48C48 55 54 58 53 65C52 71 49 74 44 74C39 74 35 71 35 65C35 60 39 58 40 54C43 56 45 54 45 48Z" fill="{GOLD}"/>')
+    big = 58 if current < 100 else 38
+    after = fx + 64 + big * .57 * len(str(current))
+    lively = 'class="fire"' if current else 'opacity=".25"'
+    body += (f'<g transform="translate({fx - 32} {fy - 24}) scale(1.28)"><g {lively}>{fire}</g></g>' + text(fx + 58, fy + 53, f"{current}", big, "#fff", 800)
+             + text(after, fy + 32, "day" if current == 1 else "days", 20, "#fb923c", 800) + text(after, fy + 52, "in a row", 16, TXT, 600))
+    facts = ((longest, "best streak", GOLD), (total, "contributions this year", CYAN))
+    for i, (n, label, color) in enumerate(facts):
+        y = (fy + 92 + i * 30) if phone else (fy + 22 + i * 30)
+        x = fx + 4 if phone else max(482, after + 78)
+        body += f'<text x="{x}" y="{y}" font-size="{21}" fill="{color}" font-weight="800" {SANS}>{n:,}<tspan dx="7" font-size="13" font-weight="400" fill="{DIM}">{label}</tspan></text>'
+    # the last seven days
+    gap, r = (27, 11) if phone else (21.5, 9)
+    dx, dy = (fx + 14, fy + 172) if phone else (702, fy + 24)
+    last = days[-7:]
+    for i, d in enumerate(last):
+        x, day = dx + i * gap, "SMTWTFS"[(len(weeks[-1]) - len(last) + i) % 7]
+        today = i == len(last) - 1
+        body += (f'<circle cx="{x}" cy="{dy}" r="{r}" fill="{"#fb923c" if d else "#1b2450"}" stroke="{"#fff" if today else ("#fdba74" if d else "#3a4a86")}" stroke-width="{2 if today else 1.2}"/>'
+                 + (f'<path d="M{x - 4} {dy}l3 3.4l5.4 -6.4" fill="none" stroke="{BG}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' if d else "")
+                 + text(x, dy + r + 15, day, 12, TXT if today else DIM, 700 if today else 400, "middle"))
+    css = (css + ".t{animation:t 4s infinite}@keyframes t{50%{opacity:.15}}.b{animation:b .7s ease-out both}@keyframes b{from{transform:scaleY(0)}}.w{animation:w 9s infinite}@keyframes w{0%,92%,100%{opacity:1}95%{opacity:.3}}"
+           ".fire{transform-origin:44px 76px;animation:fi .9s ease-in-out infinite alternate}@keyframes fi{from{transform:scale(1,.93)}to{transform:scale(.95,1.06) rotate(2deg)}}"
+           f".car{{animation:car 13s linear infinite}}@keyframes car{{to{{transform:translateX({w + 80}px)}}}}")
+    return svg(w, h, f"{current} day streak, best {longest}, {total} contributions this year. Patch the robot is level {level}.", css, body + "</g>")
 
 
 def draw_boss(state):
@@ -238,26 +277,24 @@ def draw_boss(state):
     name, quote, _ = BOSSES[boss["n"] % len(BOSSES)]
     color = [RED, GOLD, GREEN, PURPLE][boss["n"] % 4]
     part = boss["hp"] / boss["max"]
-    team = ", ".join(boss["fighters"][-3:][::-1]) or "nobody yet. Be the first!"
-    last = f'Last win: {state["wins"][-1]["boss"]}, finished by {state["wins"][-1]["by"]}' if state["wins"] else "No boss has been beaten yet."
+    team = ", ".join(boss["fighters"][-2:][::-1]) or "nobody yet"
     blob = "M0 -74C44 -78 72 -44 70 0C68 26 78 52 62 70L44 54L26 72L8 54L-10 72L-28 54L-46 70L-62 52C-74 30 -68 10 -70 -6C-72 -46 -42 -72 0 -74Z"
-    grid = "".join(f'<path d="M{x} 0V260"/>' for x in range(0, 846, 36)) + "".join(f'<path d="M0 {y}H846"/>' for y in range(0, 260, 36))
-    bits = "".join(f'<rect class="p" style="animation-delay:-{i * .7:.1f}s" x="{560 + i * 29 % 250}" y="{70 + i * 47 % 150}" width="{6 + i % 3 * 4}" height="5" fill="{color}"/>' for i in range(12))
-    body = (f'<defs><clipPath id="c"><rect width="846" height="260" rx="18"/></clipPath><radialGradient id="g"><stop stop-color="{color}" stop-opacity=".35"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient></defs>'
-            f'<g clip-path="url(#c)"><rect width="846" height="260" fill="#0c1024"/><g stroke="#182044">{grid}</g><ellipse cx="676" cy="140" rx="200" ry="150" fill="url(#g)"/>{bits}'
-            f'<g transform="translate(676 136)"><g class="b"><path class="g1" d="{blob}" fill="{CYAN}" opacity=".55"/><path class="g2" d="{blob}" fill="{RED}" opacity=".55"/><path d="{blob}" fill="{color}"/>'
+    grid = "".join(f'<path d="M{x} 0V160"/>' for x in range(0, 420, 24)) + "".join(f'<path d="M0 {y}H420"/>' for y in range(0, 160, 24))
+    bits = "".join(f'<rect class="p" style="animation-delay:-{i * .7:.1f}s" x="{90 + i * 37 % 240}" y="{40 + i * 47 % 90}" width="{6 + i % 3 * 4}" height="5" fill="{color}"/>' for i in range(10))
+    body = (f'<defs><clipPath id="c"><rect x="2" y="2" width="416" height="158" rx="14"/></clipPath><radialGradient id="g"><stop stop-color="{color}" stop-opacity=".4"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect x="1.5" y="1.5" width="417" height="271" rx="15" fill="{BG}" stroke="{color}" stroke-width="2"/><g clip-path="url(#c)"><rect width="420" height="160" fill="#0c1024"/><g stroke="#182044">{grid}</g><ellipse cx="210" cy="84" rx="150" ry="100" fill="url(#g)"/>{bits}'
+            f'<g transform="translate(210 86) scale(.86)"><g class="b"><path class="g1" d="{blob}" fill="{CYAN}" opacity=".55"/><path class="g2" d="{blob}" fill="{RED}" opacity=".55"/><path d="{blob}" fill="{color}"/>'
             f'<path d="M-44 -30L-12 -18L-40 -4ZM44 -30L12 -18L40 -4Z" fill="{BG}"/><circle class="i" cx="-29" cy="-17" r="4" fill="#fff"/><circle class="i" cx="29" cy="-17" r="4" fill="#fff"/>'
-            f'<path d="M-36 18L-24 30L-12 18L0 30L12 18L24 30L36 18V34L24 44L12 34L0 44L-12 34L-24 44L-36 34Z" fill="{BG}"/></g></g>'
-            + text(36, 50, "COMMUNITY BOSS", 12, color, 700, font=MONO) + text(35, 88, name, 34, TXT, 800) + text(36, 114, f"“{quote}”", 15, DIM)
-            + f'<rect x="36" y="134" width="420" height="22" rx="11" fill="#1b2347"/><rect class="hp" x="36" y="134" width="{max(22, 420 * part):.0f}" height="22" rx="11" fill="{GREEN if part > .35 else RED}"/>'
-            + text(246, 150, f'{boss["hp"]} / {boss["max"]} HP', 12, BG if part > .55 else TXT, 700, "middle", MONO)
-            + f'<g class="tap"><rect x="690" y="16" width="140" height="26" rx="13" fill="{GOLD}"/>' + text(760, 33, "▶ CLICK TO FIGHT", 12, BG, 800, "middle") + "</g>"
-            + text(36, 188, f"Fighting now: {team}", 14, TXT) + text(36, 211, last, 13, DIM) + text(36, 234, "One of its three weak spots hurts most. Find it.", 13, DIM) + "</g>")
-    css = (".tap{animation:tap 1.4s ease-in-out infinite alternate}@keyframes tap{to{opacity:.7}}.b{animation:b 2.4s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-10px) scale(1.03)}}"
+            f'<path d="M-36 18L-24 30L-12 18L0 30L12 18L24 30L36 18V34L24 44L12 34L0 44L-12 34L-24 44L-36 34Z" fill="{BG}"/></g></g></g>'
+            f'<g class="tap"><rect x="282" y="9" width="128" height="30" rx="8" fill="{GOLD}" stroke="#05080f" stroke-width="2.5"/>' + text(346, 29, "▶ FIGHT ME", 15, BG, 800, "middle") + f'</g><path d="M2 160H418" stroke="{LINE}"/>'
+            + text(18, 190, name, 19, TXT, 700) + text(402, 190, "Community boss", 13, color, 700, "end") + text(18, 212, f"“{quote}”", 14, DIM)
+            + f'<rect x="18" y="222" width="384" height="16" rx="8" fill="#1b2347"/><rect class="hp" x="18" y="222" width="{max(16, 384 * part):.0f}" height="16" rx="8" fill="{GREEN if part > .35 else RED}"/>'
+            + text(18, 258, f'{boss["hp"]} / {boss["max"]} HP', 11.5, color, font=MONO) + text(402, 258, f"Fighting: {team}", 11.5, DIM, anchor="end", font=MONO))
+    css = (".tap{animation:tap 1.4s ease-in-out infinite alternate}@keyframes tap{to{opacity:.75}}.b{animation:b 2.4s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-7px) scale(1.03)}}"
            ".g1{animation:q 3s steps(1) infinite}.g2{animation:q 3s steps(1) infinite reverse}@keyframes q{0%{transform:translate(0)}60%{transform:translate(7px,2px)}68%{transform:translate(-9px,-3px)}76%{transform:translate(5px,0)}84%{transform:none}}"
            ".p{animation:p 4s linear infinite}@keyframes p{0%{opacity:0;transform:translateY(20px)}40%{opacity:.8}to{opacity:0;transform:translateY(-40px)}}"
-           ".i{animation:i 3s infinite}@keyframes i{0%,40%{transform:none}50%,90%{transform:translateX(-7px)}}.hp{transform-origin:36px 0;animation:h 1.2s ease-out}@keyframes h{from{transform:scaleX(0)}}")
-    return svg(846, 260, f"Community boss: {name}, {boss['hp']} of {boss['max']} HP left", css, body)
+           ".i{animation:i 3s infinite}@keyframes i{0%,40%{transform:none}50%,90%{transform:translateX(-7px)}}.hp{transform-origin:18px 0;animation:h 1.2s ease-out}@keyframes h{from{transform:scaleX(0)}}")
+    return svg(420, 274, f"Community boss: {name}, {boss['hp']} of {boss['max']} HP left", css, body)
 
 
 def repo_art(repo, color):
@@ -332,8 +369,8 @@ def redraw(state, total, weeks):
     idle = next((i for i, d in enumerate(reversed(days)) if d), 99)
     state["pet"]["xp"] = max(state["pet"]["xp"], total + 2 * state["pet"]["meals"])
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "city.svg").write_text(draw_city(total, weeks))
-    (OUT / "robot.svg").write_text(draw_pet(state["pet"], idle))
+    for name, phone in (("city", False), ("city-phone", True)):
+        (OUT / f"{name}.svg").write_text(streak_card(days, total, state["pet"], idle, weeks, phone))
     (OUT / "boss.svg").write_text(draw_boss(state))
 
 
