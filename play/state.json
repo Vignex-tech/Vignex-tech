@@ -9,13 +9,16 @@
  },
  "wins": [],
  "pet": {
-  "xp": 263,
+  "xp": 264,
   "meals": 0,
-  "pats": 0,
-  "last": ""
+  "pats": 1,
+  "last": "Vignex-tech"
  },
- "seen": {},
+ "seen": {
+  "pet:Vignex-tech": 1798795155
+ },
  "done": [
-  1
+  1,
+  4
  ]
 }
