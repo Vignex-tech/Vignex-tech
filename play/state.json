@@ -9,7 +9,7 @@
  },
  "wins": [],
  "pet": {
-  "xp": 271,
+  "xp": 273,
   "meals": 0,
   "pats": 1,
   "last": "Vignex-tech"
@@ -20,5 +20,6 @@
   4,
   2,
   3
- ]
+ ],
+ "visits": 46
 }
