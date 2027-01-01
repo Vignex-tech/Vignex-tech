@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vignesh's playground</title>
+<meta name="description" content="Pat a robot and fight the community boss.">
+<link rel="icon" href="../sprites/prism.webp">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<header><a href="https://github.com/Vignex-tech#playground">← Back to the profile</a><a href="../">Play CodeMon</a></header>
+<main>
+<section id="boss" class="card">
+  <div class="stage" id="bossStage">
+    <svg viewBox="-130 -110 260 220" aria-hidden="true"><g id="blob"><path id="g1" opacity=".5" fill="#22d3ee"/><path id="g2" opacity=".5" fill="#f87171"/><path id="body"/>
+      <path d="M-44 -30L-12 -18L-40 -4ZM44 -30L12 -18L40 -4Z" fill="#0b1428"/><g id="bossEyes"><circle cx="-29" cy="-17" r="4" fill="#fff"/><circle cx="29" cy="-17" r="4" fill="#fff"/></g>
+      <path d="M-36 18L-24 30L-12 18L0 30L12 18L24 30L36 18V34L24 44L12 34L0 44L-12 34L-24 44L-36 34Z" fill="#0b1428"/></g></svg>
+  </div>
+  <div class="info">
+    <p class="tag">Community boss</p><h1 id="bossName">Flaky Test</h1><p id="bossSays" class="says" aria-live="polite"></p>
+    <div class="bar"><i id="hp"></i><b id="hpText"></b></div>
+    <div class="buttons" id="moves">
+      <button data-do="test">🧪 Write a test</button><button data-do="refactor">🧹 Refactor</button><button data-do="restart">🔌 Turn it off and on</button>
+    </div>
+    <div class="save" id="bossSave" hidden><a class="go" target="_blank" rel="noopener">Save this hit for everyone</a><p></p></div>
+    <p class="shared" id="bossShared"></p>
+  </div>
+</section>
+<section id="pet" class="card">
+  <div class="stage" id="petStage">
+    <svg viewBox="130 0 160 160" role="button" tabindex="0" aria-label="Pat Patch" id="patch"><ellipse cx="210" cy="152" rx="42" ry="5" fill="#050b16"/><g id="bot"><g id="jets" fill="#fbc83c"><path d="M180 133L186 150L192 133Z"/><path d="M228 133L234 150L240 133Z"/></g>
+      <path d="M210 40V24" stroke="#7f93bd" stroke-width="4"/><circle cx="210" cy="20" r="6" fill="#f87171" id="lamp"/><path id="arm" d="M172 108q-20 4 -22 -18" fill="none" stroke="#7f93bd" stroke-width="8" stroke-linecap="round"/><path d="M248 108q16 4 18 18" fill="none" stroke="#7f93bd" stroke-width="8" stroke-linecap="round"/>
+      <rect x="176" y="98" width="68" height="36" rx="10" fill="#c9d6f2"/><path id="heart" d="M210 124l-9 -9a5.5 5.5 0 0 1 9 -7a5.5 5.5 0 0 1 9 7Z" fill="#f87171"/><rect x="164" y="38" width="92" height="58" rx="16" fill="#e6edfb"/><rect x="173" y="48" width="74" height="38" rx="11" fill="#0b1428"/>
+      <g id="eyesOpen" fill="#22d3ee"><circle cx="191" cy="67" r="7"/><circle cx="229" cy="67" r="7"/></g><path id="eyesHappy" d="M183 70q8 -12 16 0M221 70q8 -12 16 0" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/><path id="eyesDizzy" d="M185 61l12 12m0 -12l-12 12M223 61l12 12m0 -12l-12 12" stroke="#fbc83c" stroke-width="4" stroke-linecap="round"/></g></svg>
+  </div>
+  <div class="info">
+    <p class="tag cy">Robot pet</p><h1>Patch <small id="level"></small></h1><p id="petSays" class="says" aria-live="polite">Hi! Pat me. I don't bite, I byte.</p>
+    <div class="bar"><i id="xp"></i><b id="xpText"></b></div>
+    <div class="buttons"><button data-do="pat">👋 Pat</button><button data-do="feed">🔋 Feed</button></div>
+    <div class="save" id="petSave" hidden><a class="go" target="_blank" rel="noopener">Save it on the real Patch</a><p></p></div>
+    <p class="shared" id="petShared"></p>
+  </div>
+</section>
+</main>
+<script src="play.js"></script>
+</body>
+</html>

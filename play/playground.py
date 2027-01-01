@@ -1,7 +1,7 @@
 """Runs the playground on my profile: the community boss, the robot, the commit city and the cards for new repos.
 
-Visitors play by opening an issue with a fixed title. Each run reads every open "play:" issue,
-updates state.json, redraws the pictures and writes the replies. Only the exact titles in MOVES
+Visitors play on docs/play, and can save a move for everyone by opening an issue with a fixed title.
+Each run reads the recent "play:" issues, also ones the player already closed, updates state.json, redraws the pictures and writes the replies. Only the exact titles in MOVES
 do anything, and nothing a visitor types is ever executed or shown.
 
 New public repos get a card by themselves. Forks, archived and empty repos are skipped, and so is any repo with
@@ -10,6 +10,7 @@ the topic "hide-from-profile" or one the README already links to. The card text 
   python play/playground.py update   apply moves and redraw
   python play/playground.py reply    answer and close the issues handled by "update"
 """
+import calendar
 import html
 import json
 import math
@@ -55,10 +56,13 @@ def api(method, path, body=None):
         return json.load(r)
 
 
-def open_moves():
-    issues = api("GET", f"/repos/{REPO}/issues?state=open&sort=created&direction=asc&per_page=100")
-    return [(i["number"], i["title"].strip().lower(), i["user"]["login"]) for i in issues
-            if "pull_request" not in i and i["title"].strip().lower() in MOVES]
+def new_moves(done):
+    """Moves to play or answer, oldest first. People often close their own issue, and that move counts too."""
+    issues = api("GET", f"/repos/{REPO}/issues?state=all&sort=created&direction=desc&per_page=100")
+    return [(i["number"], i["title"].strip().lower(), i["user"]["login"],
+             calendar.timegm(time.strptime(i["created_at"], "%Y-%m-%dT%H:%M:%SZ"))) for i in reversed(issues)
+            if "pull_request" not in i and i["title"].strip().lower() in MOVES
+            and (i["state"] == "open" or i["number"] not in done)]
 
 
 def commit_weeks():
@@ -211,11 +215,11 @@ def draw_pet(pet, idle_days):
             f'<path class="h" d="M210 124l-9 -9a5.5 5.5 0 0 1 9 -7a5.5 5.5 0 0 1 9 7Z" fill="{RED}"/><rect x="164" y="38" width="92" height="58" rx="16" fill="#e6edfb"/>'
             f'<rect x="173" y="48" width="74" height="38" rx="11" fill="{BG}"/><g class="e">{eyes}</g></g>'
             + "".join(f'<g class="c" style="animation-delay:-{i * 1.3:.1f}s"><rect x="{x}" y="6" width="10" height="10" rx="2" fill="{GREEN}"/></g>' for i, x in enumerate((60, 110, 300, 350)))
-            + f'<path d="M2 160H418" stroke="{LINE}"/>' + text(18, 190, "Patch, the robot", 19, TXT, 700) + text(402, 190, f"Level {level}", 14, CYAN, 700, "end")
+            + f'<path d="M2 160H418" stroke="{LINE}"/>' + f'<g class="tap"><rect x="306" y="14" width="98" height="26" rx="13" fill="{GOLD}"/>' + text(355, 31, "👋 PAT ME", 12, BG, 800, "middle") + "</g>" + text(18, 190, "Patch, the robot", 19, TXT, 700) + text(402, 190, f"Level {level}", 14, CYAN, 700, "end")
             + text(18, 214, f"I eat Vignesh's commits. {line}", 14, DIM)
             + f'<rect x="18" y="226" width="384" height="9" rx="4.5" fill="#1b2947"/><rect class="x" x="18" y="226" width="{max(9, 384 * part):.0f}" height="9" rx="4.5" fill="{CYAN}"/>'
             + text(18, 257, f'{pet["xp"]} / {high} XP', 11.5, CYAN, font=MONO) + text(402, 257, last, 11.5, DIM, anchor="end", font=MONO))
-    css = (".f{animation:f 3s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-7px)}}.e{transform-origin:210px 67px;animation:e 4s infinite}"
+    css = (".tap{animation:tap 1.4s ease-in-out infinite alternate}@keyframes tap{to{opacity:.7}}.f{animation:f 3s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-7px)}}.e{transform-origin:210px 67px;animation:e 4s infinite}"
            "@keyframes e{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}.a{animation:a 1.2s infinite}@keyframes a{50%{opacity:.3}}"
            ".arm{transform-origin:172px 108px;animation:m .5s ease-in-out infinite alternate}@keyframes m{to{transform:rotate(-16deg)}}"
            ".c{animation:c 5.2s linear infinite}@keyframes c{0%{transform:none;opacity:0}15%{opacity:.9}100%{transform:translateY(145px) rotate(0);opacity:0}}"
@@ -242,8 +246,9 @@ def draw_boss(state):
             + text(36, 50, "COMMUNITY BOSS", 12, color, 700, font=MONO) + text(35, 88, name, 34, TXT, 800) + text(36, 114, f"“{quote}”", 15, DIM)
             + f'<rect x="36" y="134" width="420" height="22" rx="11" fill="#1b2347"/><rect class="hp" x="36" y="134" width="{max(22, 420 * part):.0f}" height="22" rx="11" fill="{GREEN if part > .35 else RED}"/>'
             + text(246, 150, f'{boss["hp"]} / {boss["max"]} HP', 12, BG if part > .55 else TXT, 700, "middle", MONO)
-            + text(36, 188, f"Fighting now: {team}", 14, TXT) + text(36, 211, last, 13, DIM) + text(36, 234, "One of the three moves below hurts it most.", 13, DIM) + "</g>")
-    css = (".b{animation:b 2.4s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-10px) scale(1.03)}}"
+            + f'<g class="tap"><rect x="690" y="16" width="140" height="26" rx="13" fill="{GOLD}"/>' + text(760, 33, "▶ CLICK TO FIGHT", 12, BG, 800, "middle") + "</g>"
+            + text(36, 188, f"Fighting now: {team}", 14, TXT) + text(36, 211, last, 13, DIM) + text(36, 234, "One of its three weak spots hurts most. Find it.", 13, DIM) + "</g>")
+    css = (".tap{animation:tap 1.4s ease-in-out infinite alternate}@keyframes tap{to{opacity:.7}}.b{animation:b 2.4s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-10px) scale(1.03)}}"
            ".g1{animation:q 3s steps(1) infinite}.g2{animation:q 3s steps(1) infinite reverse}@keyframes q{0%{transform:translate(0)}60%{transform:translate(7px,2px)}68%{transform:translate(-9px,-3px)}76%{transform:translate(5px,0)}84%{transform:none}}"
            ".p{animation:p 4s linear infinite}@keyframes p{0%{opacity:0;transform:translateY(20px)}40%{opacity:.8}to{opacity:0;transform:translateY(-40px)}}"
            ".i{animation:i 3s infinite}@keyframes i{0%,40%{transform:none}50%,90%{transform:translateX(-7px)}}.hp{transform-origin:36px 0;animation:h 1.2s ease-out}@keyframes h{from{transform:scaleX(0)}}")
@@ -330,11 +335,11 @@ def redraw(state, total, weeks):
 def update():
     state = json.loads(STATE.read_text()) if STATE.exists() else new_state()
     now, replies = int(time.time()), []
-    for number, title, user in open_moves():
+    for number, title, user, made in new_moves(state["done"]):
         if number in state["done"]:  # played before, but the reply failed
             replies.append([number, "Your move already counted. Thanks for playing!"])
             continue
-        replies.append([number, play(state, title, user, now)])
+        replies.append([number, play(state, title, user, made)])
         state["done"].append(number)
     state["done"] = state["done"][-200:]
     state["seen"] = {k: t for k, t in state["seen"].items() if now - t < COOLDOWN}
@@ -347,7 +352,7 @@ def update():
 
 def reply():
     for number, message in json.loads(REPLIES.read_text()):
-        footer = f"\n\n[Back to the profile](https://github.com/{OWNER}#playground). The picture can take a few minutes to refresh."
+        footer = f"\n\n[Back to the playground](https://vignex-tech.github.io/Vignex-tech/play/). The picture on the profile can take a few minutes to change."
         api("POST", f"/repos/{REPO}/issues/{number}/comments", {"body": message + footer})
         api("PATCH", f"/repos/{REPO}/issues/{number}", {"state": "closed", "state_reason": "completed"})
 

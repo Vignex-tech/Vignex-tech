@@ -13,16 +13,16 @@ You're allowed to press everything.
 
 <p align="center">
 <a href="https://vignex-tech.github.io/Vignex-tech/"><img src="assets/cards/codemon.svg" width="375" alt="CodeMon, a small RPG about AI and Python. Click to play."></a>
-<img src="assets/play/robot.svg" width="375" alt="Patch, a robot that grows when I commit">
+<a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><img src="assets/play/robot.svg" width="375" alt="Patch, a robot that grows when I commit"></a>
 </p>
 
-<p align="center"><b>CodeMon:</b> <a href="https://vignex-tech.github.io/Vignex-tech/"><b>▶ Play the demo</b></a> · <a href="https://playground.google/g/rYqR4o">Full game</a> &nbsp;&nbsp;|&nbsp;&nbsp; <b>Patch:</b> <a href="https://github.com/Vignex-tech/Vignex-tech/issues/new?title=play%3A%20pet%20feed&body=Just%20press%20the%20green%20button%20to%20make%20your%20move."><b>🔋 Feed</b></a> · <a href="https://github.com/Vignex-tech/Vignex-tech/issues/new?title=play%3A%20pet%20pat&body=Just%20press%20the%20green%20button%20to%20make%20your%20move."><b>👋 Pat</b></a></p>
+<p align="center"><b>CodeMon:</b> <a href="https://vignex-tech.github.io/Vignex-tech/"><b>▶ Play the demo</b></a> · <a href="https://playground.google/g/rYqR4o">Full game</a> &nbsp;&nbsp;|&nbsp;&nbsp; <b>Patch:</b> <a href="https://vignex-tech.github.io/Vignex-tech/play/#feed"><b>🔋 Feed</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#pat"><b>👋 Pat</b></a></p>
 
-<img src="assets/play/boss.svg" width="100%" alt="The community boss. Every visitor shares one health bar.">
+<a href="https://vignex-tech.github.io/Vignex-tech/play/"><img src="assets/play/boss.svg" width="100%" alt="The community boss. Every visitor shares one health bar."></a>
 
-<p align="center"><b>Attack:</b> <a href="https://github.com/Vignex-tech/Vignex-tech/issues/new?title=play%3A%20boss%20test&body=Just%20press%20the%20green%20button%20to%20make%20your%20move."><b>🧪 Write a test</b></a> · <a href="https://github.com/Vignex-tech/Vignex-tech/issues/new?title=play%3A%20boss%20refactor&body=Just%20press%20the%20green%20button%20to%20make%20your%20move."><b>🧹 Refactor</b></a> · <a href="https://github.com/Vignex-tech/Vignex-tech/issues/new?title=play%3A%20boss%20restart&body=Just%20press%20the%20green%20button%20to%20make%20your%20move."><b>🔌 Turn it off and on</b></a></p>
+<p align="center"><b>Attack:</b> <a href="https://vignex-tech.github.io/Vignex-tech/play/#test"><b>🧪 Write a test</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#refactor"><b>🧹 Refactor</b></a> · <a href="https://vignex-tech.github.io/Vignex-tech/play/#restart"><b>🔌 Turn it off and on</b></a></p>
 
-<sub>Feeding and fighting open a ready-made GitHub issue. Submit it and a bot plays your move. The full CodeMon needs a Google sign-in.</sub>
+<sub>Everything here reacts as soon as you click. Want your hit to count for every visitor? Save it with your GitHub account. The full CodeMon needs a Google sign-in.</sub>
 
 ## Commit streak
 
