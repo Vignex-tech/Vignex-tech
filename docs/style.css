@@ -39,4 +39,4 @@ pre{margin:8px 0;padding:10px;background:#050a16;border-radius:8px;color:#34d399
 #pad button{position:absolute;width:56px;height:56px;padding:0;background:#0b1428cc}
 [data-k=up]{left:56px;top:0}[data-k=left]{left:0;top:56px}[data-k=right]{left:112px;top:56px}[data-k=down]{left:56px;top:112px}
 #act{position:fixed;right:22px;bottom:62px;width:88px;height:88px;border-radius:50%;background:#fbc83c;color:#0b1428;border:0}
-@media(max-width:600px){body{font-size:12px}#answers button{font-size:11px}.panel{padding:14px 16px}#bars{top:84px;right:12px}.bar{font-size:8px}}
+@media(max-width:600px){body{font-size:12px}#answers button{font-size:11px}.panel{padding:14px 16px}#bars{top:132px;right:12px}.bar{font-size:8px}}
