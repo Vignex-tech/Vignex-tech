@@ -76,6 +76,18 @@ def commit_weeks():
     return cal["totalContributions"], [[d["contributionCount"] for d in w] for w in weeks], datetime.date.fromisoformat(weeks[-1][-1]["date"])
 
 
+def count_visits(known):
+    """Profile views so far, from the counter behind the invisible picture at the end of the README. Reading it adds one.
+    If the service is down or answers oddly, the last known number stays."""
+    try:
+        with urllib.request.urlopen(f"https://komarev.com/ghpvc/?username={OWNER}", timeout=15) as r:
+            numbers = re.findall(r">([\d,]+)</text>", r.read(20000).decode("utf-8", "replace"))
+        return max(known, int(numbers[-1].replace(",", "")))
+    except (OSError, ValueError, IndexError) as e:
+        print("visit counter skipped:", type(e).__name__)
+        return known
+
+
 def new_repos(readme):
     """Public repos that should get a card. Private repos are never in this list."""
     handmade = readme.split(START)[0] + readme.split(END)[1]
@@ -96,7 +108,7 @@ def new_repos(readme):
 # ---- Rules ----
 def new_state():
     return {"boss": {"n": 0, "hp": 100, "max": 100, "fighters": []}, "wins": [],
-            "pet": {"xp": 0, "meals": 0, "pats": 0, "last": ""}, "seen": {}, "done": []}
+            "pet": {"xp": 0, "meals": 0, "pats": 0, "last": ""}, "seen": {}, "done": [], "visits": 0}
 
 
 def play(state, title, user, now):
@@ -357,6 +369,24 @@ def draw_boss(state):
     return svg(420, 274, f"Community boss: {name}, {boss['hp']} of {boss['max']} HP left", css, body)
 
 
+def visit_sign(visits):
+    """A lit rooftop sign with the number of visits and the cat asleep on top. Below 100 it says the visitor is early."""
+    early = visits < 100
+    rnd = random.Random(9)
+    stars = "".join(f'<circle class="t" style="animation-delay:-{rnd.random() * 4:.1f}s" cx="{rnd.randint(8, 412)}" cy="{rnd.randint(6, 80)}" r="{rnd.choice((.7, 1, 1.3))}" fill="#e6e0ff"/>' for _ in range(22))
+    words = (text(210, 119, "You're early", 29, GOLD, 800, "middle") + text(210, 142, "The counter lights up at 100 visits", 12.5, TXT, 400, "middle") if early else
+             text(210, 121, f"{visits:,}", 34, GOLD, 800, "middle") + text(210, 143, "visits so far", 14, TXT, 400, "middle"))
+    zs = "".join(f'<text class="z" style="animation-delay:-{k * 1.3:.1f}s" x="208" y="48" font-size="17" font-weight="800" fill="#cdd8fa" {SANS}>z</text>' for k in range(3))
+    body = ('<defs><clipPath id="c"><rect width="420" height="200" rx="16"/></clipPath><filter id="g" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+            f'<g clip-path="url(#c)">{art("sky", -230, -84, 846, 363)}{stars}<ellipse cx="210" cy="190" rx="150" ry="9" fill="{CYAN}" opacity=".16"/><path d="M110 150V188M310 150V188" stroke="#0e1330" stroke-width="8"/>'
+            f'<rect x="76" y="84" width="268" height="70" rx="11" fill="#0d1230"/><g class="n" filter="url(#g)"><rect x="76" y="84" width="268" height="70" rx="11" fill="none" stroke="{CYAN}" stroke-width="3"/>{words}</g>'
+            f'<g class="s">{art("cat-nap", 212, 29, 130, 57.5)}</g>{zs}</g>')
+    css = (".t{animation:t 4s infinite}@keyframes t{50%{opacity:.15}}.n{animation:n 7s infinite}@keyframes n{0%,90%,94%,100%{opacity:1}92%{opacity:.55}96%{opacity:.7}}"
+           ".s{transform-origin:277px 86px;animation:s 2.6s ease-in-out infinite alternate}@keyframes s{to{transform:scale(1.01,1.045)}}"
+           ".z{opacity:0;animation:z 3.9s linear infinite}@keyframes z{20%{opacity:.9}100%{opacity:0;transform:translate(-26px,-44px)}}")
+    return svg(420, 200, "You're early: the visit counter lights up at 100 visits" if early else f"{visits:,} visits so far", css, body)
+
+
 def repo_art(repo, color):
     """Picks a moving picture that fits the repo: a network for AI, a phone for mobile, a page for web, else a terminal."""
     words = " ".join([repo["name"], repo["description"] or "", *repo.get("topics", [])]).lower()
@@ -432,6 +462,7 @@ def redraw(state, total, weeks, today):
     for name, phone in (("patch-town", False), ("patch-town-phone", True)):
         (OUT / f"{name}.svg").write_text(streak_card(days, total, state["pet"], idle, weeks, today, phone))
     (OUT / "boss-card.svg").write_text(draw_boss(state))
+    (OUT / "visits.svg").write_text(visit_sign(state.get("visits", 0)))
 
 
 def update():
@@ -445,6 +476,7 @@ def update():
         state["done"].append(number)
     state["done"] = state["done"][-200:]
     state["seen"] = {k: t for k, t in state["seen"].items() if now - t < COOLDOWN}
+    state["visits"] = count_visits(state.get("visits", 0))
     redraw(state, *commit_weeks())
     update_repos()
     STATE.write_text(json.dumps(state, indent=1) + "\n")

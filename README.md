@@ -65,4 +65,6 @@ Also: an [installable progress tracker](https://github.com/Vignex-tech/my_progre
 
 <br>
 
-<p align="center"><b>I'm just warming up.</b><br>Come back soon, there will be something new to press.</p>
+<p align="center"><img src="assets/play/visits.svg" width="420" alt="A rooftop sign that counts the visits to this profile, with a cat asleep on top"></p>
+
+<p align="center"><b>I'm just warming up.</b><br>Come back soon, there will be something new to press.<img src="https://komarev.com/ghpvc/?username=Vignex-tech" width="1" height="1" alt=""></p>
